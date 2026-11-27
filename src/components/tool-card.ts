@@ -1,6 +1,6 @@
 import { sanitizeLine, truncate } from "../core/ansi.js";
 import { sanitizeSgr } from "../core/safe-sgr.js";
-import { Panel, type Renderable } from "./panel.js";
+import { Panel, type PanelFrameOptions, type Renderable } from "./panel.js";
 import type { Tone, UiTheme } from "../core/theme.js";
 
 export type ToolStatus = "pending" | "streaming" | "running" | "success" | "error" | "unknown";
@@ -15,6 +15,9 @@ export interface ToolCardProps {
   status: ToolStatus;
   meta?: readonly string[];
   sections?: readonly ToolCardSection[];
+  frame?: PanelFrameOptions;
+  /** 缺省 true；false 时隐藏 legacy 标题/状态，frame 显式 header 仍然生效。 */
+  showHeader?: boolean;
 }
 
 const STATUS: Readonly<Record<ToolStatus, { glyph: string; tone: Tone }>> = {
@@ -64,15 +67,17 @@ export class ToolCard {
     const meta = (this.props.meta ?? []).map(sanitizeLine).filter((item) => item.length > 0);
     const titleRight = [this.theme.fg(status.tone, status.glyph), ...meta].join(" · ");
     const sections = (this.props.sections ?? []).filter((section) => section.rows.length > 0);
-    const children: Renderable[] = [{
-      render: (inner: number) => this.renderSections(sections, inner),
-    }];
+    const children: Renderable[] = this.props.frame?.sections === undefined
+      ? [{ render: (inner: number) => this.renderSections(sections, inner) }]
+      : [];
+    const showHeader = this.props.showHeader !== false;
     return new Panel(this.theme, {
-      title: sanitizeLine(this.props.title),
-      titleRight,
+      title: showHeader ? sanitizeLine(this.props.title) : "",
+      titleRight: showHeader ? titleRight : "",
       tone: status.tone,
       border: "rounded",
       paddingX: 1,
+      ...(this.props.frame === undefined ? {} : { frame: this.props.frame }),
       children,
     }).render(width);
   }

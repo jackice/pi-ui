@@ -142,3 +142,122 @@ describe("BashView", () => {
     expect(new BashView(plainTheme(), { model: model(), expanded: false }).render(0)).toEqual([]);
   });
 });
+
+describe("BashView omp layout", () => {
+  const omp = { layout: "omp" as const };
+
+  it("draws no default title, one command, an Output divider and a footer", () => {
+    const lines = new BashView(plainTheme(), {
+      model: model({ durationMs: 2800 }),
+      expanded: false,
+      config: omp,
+    }).render(60);
+    const text = lines.join("\n");
+
+    expect(lines[0]).not.toContain("Bash");
+    expect(text.split("pnpm test")).toHaveLength(2);
+    expect(text).toContain("$ pnpm test");
+    expect(lines.some((line) => line.startsWith("├─ Output ─"))).toBe(true);
+    expect(lines.at(-1)).toContain("✓ · 2.8s");
+    expect(lines.at(-1)?.startsWith("╰")).toBe(true);
+    for (const line of lines) expect(displayWidth(line)).toBe(60);
+  });
+
+  it("keeps empty-output success compact without an Output divider", () => {
+    const lines = new BashView(plainTheme(), {
+      model: model({ output: "" }),
+      expanded: false,
+      config: omp,
+    }).render(50);
+    const text = lines.join("\n");
+
+    expect(text).not.toContain("Output");
+    expect(text).toContain("$ pnpm test");
+    expect(lines.at(-1)).toContain("✓");
+    expect(lines.at(-1)).not.toContain("·");
+  });
+
+  it("shows the error glyph in the footer and keeps diagnostics", () => {
+    const lines = new BashView(plainTheme(), {
+      model: model({ status: "error", output: "boom", durationMs: 5 }),
+      expanded: false,
+      config: omp,
+    }).render(50);
+
+    expect(lines.at(-1)).toContain("✗ · 5ms");
+    expect(lines.join("\n")).toContain("boom");
+  });
+
+  it("aligns continuation lines and never highlights the $ prefix", () => {
+    const seen: string[] = [];
+    const text = new BashView(plainTheme(), {
+      model: model({ command: "echo a\necho b", output: "" }),
+      expanded: false,
+      config: {
+        ...omp,
+        highlight: (source) => {
+          seen.push(source);
+          return source.split("\n").map((line) => `\u001b[36m${line}\u001b[0m`);
+        },
+      },
+    }).render(40).join("\n");
+
+    expect(seen).toEqual(["echo a\necho b"]);
+    expect(text).toContain("$ \u001b[36mecho a\u001b[0m");
+    expect(text).toContain("  \u001b[36mecho b\u001b[0m");
+  });
+
+  it("falls back to plain command text when highlighting fails", () => {
+    const text = new BashView(plainTheme(), {
+      model: model({ command: "echo ok", output: "" }),
+      expanded: false,
+      config: {
+        ...omp,
+        highlight: () => {
+          throw new Error("no highlighter");
+        },
+      },
+    }).render(40).join("\n");
+
+    expect(text).toContain("$ echo ok");
+  });
+
+  it("labels cwd as context unless execution is proven", () => {
+    const context = new BashView(plainTheme(), {
+      model: model({ output: "", cwd: "/work/project", cwdKind: "session" }),
+      expanded: false,
+      config: { ...omp, showCwd: true },
+    }).render(50).join("\n");
+    expect(context).toContain("cwd (context)");
+    expect(context).toContain("project");
+
+    const execution = new BashView(plainTheme(), {
+      model: model({ output: "", cwd: "/work/project", cwdKind: "execution" }),
+      expanded: false,
+      config: { ...omp, showCwd: true },
+    }).render(50).join("\n");
+    expect(execution).toContain("execution");
+  });
+
+  it("stays within width with CJK, truncation and long paths", () => {
+    const lines = new BashView(plainTheme(), {
+      model: model({
+        command: "echo 中文内容 && pnpm test",
+        output: Array.from({ length: 40 }, (_, index) => `输出行 ${index + 1}`).join("\n"),
+        truncation: { totalLines: 2100, outputLines: 2000 },
+        fullOutputPath: "/tmp/very/long/path/for/output.log",
+        durationMs: 1234,
+      }),
+      expanded: false,
+      config: omp,
+    }).render(40);
+
+    for (const line of lines) expect(displayWidth(line)).toBeLessThanOrEqual(40);
+    expect(lines.join("\n")).toContain("output.log");
+  });
+
+  it("defaults to legacy layout", () => {
+    const text = new BashView(plainTheme(), { model: model(), expanded: false }).render(50).join("\n");
+    expect(text).toContain("Bash");
+  });
+});

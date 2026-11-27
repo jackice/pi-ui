@@ -73,7 +73,7 @@ describe("ReadView", () => {
   });
 
   it("renders an empty model without a fabricated row", () => {
-    const text = new ReadView(plainTheme(), { model: model({ lines: [], rawFallback: undefined }), expanded: false }).render(40).join("\n");
+    const text = new ReadView(plainTheme(), { model: model({ lines: [] }), expanded: false }).render(40).join("\n");
     expect(text).toContain("Read");
     expect(text).not.toMatch(/\b1\s/);
   });

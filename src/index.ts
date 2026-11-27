@@ -10,7 +10,14 @@ export {
   type BorderStyle,
   type Renderable,
 } from "./core/layout.js";
-export { Panel, type PanelProps } from "./components/panel.js";
+export {
+  Panel,
+  type FrameLabelPart,
+  type FrameSection,
+  type FrameTruncateMode,
+  type PanelFrameOptions,
+  type PanelProps,
+} from "./components/panel.js";
 export { ToolCard, type ToolCardProps, type ToolCardSection, type ToolStatus } from "./components/tool-card.js";
 export { CodeBlock, type CodeBlockProps, type PreviewPolicy, type SourceLine } from "./components/code-block.js";
 export { OutputBlock, type OutputBlockProps, type OutputPreviewPolicy } from "./components/output-block.js";

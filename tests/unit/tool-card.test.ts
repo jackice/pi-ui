@@ -57,3 +57,40 @@ describe("ToolCard", () => {
     expect(text).toContain("Code");
   });
 });
+
+describe("ToolCard frame", () => {
+  it("forwards frame header, footer and sections to Panel", () => {
+    const lines = new ToolCard(plainTheme(), {
+      title: "Legacy",
+      status: "success",
+      sections: [{ title: "LegacyRows", rows: ["old"] }],
+      frame: {
+        header: [{ text: "Bash" }],
+        footer: [{ text: "✓" }, { text: "2.8s" }],
+        sections: [{ children: [{ render: () => ["$ pnpm test"] }] }],
+      },
+    }).render(40);
+
+    const text = lines.join("\n");
+    expect(text).toContain("$ pnpm test");
+    expect(text).not.toContain("LegacyRows");
+    expect(lines.at(-1)).toContain("✓ · 2.8s");
+    for (const line of lines) expect(displayWidth(line)).toBe(40);
+  });
+
+  it("can hide the legacy header without dropping the frame", () => {
+    const text = new ToolCard(plainTheme(), {
+      title: "Bash",
+      status: "running",
+      meta: ["2ms"],
+      showHeader: false,
+      frame: { footer: [{ text: "running" }] },
+      sections: [{ rows: ["body"] }],
+    }).render(40).join("\n");
+
+    expect(text).not.toContain("Bash");
+    expect(text).not.toContain("2ms");
+    expect(text).toContain("running");
+    expect(text).toContain("body");
+  });
+});

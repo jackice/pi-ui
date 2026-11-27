@@ -179,6 +179,32 @@ function gallery(width: number): void {
   });
   show("Bash view fixture", bash.render(width), width);
 
+  const bashOmp = new BashView(theme, {
+    model: {
+      status: "success",
+      command: "pnpm test && pnpm typecheck",
+      output: ["Test Files 12 passed", "Tests 128 passed"].join("\n"),
+      durationMs: 2800,
+    },
+    expanded: false,
+    config: { layout: "omp" },
+  });
+  show("Bash omp fixture", bashOmp.render(width), width);
+
+  const frameFixture = new Panel(theme, {
+    frame: {
+      header: [{ text: "Read" }, { text: "src/index.ts", tone: "muted" }, { text: "21–24", tone: "muted" }],
+      headerRight: [{ text: "✓", tone: "success" }],
+      footer: [{ text: "✓", tone: "success" }, { text: "2.8s" }],
+      sections: [
+        { children: [text(["export function render() {", "  return renderCard();", "}"])] },
+        { label: "Output", children: [text(["Tests 128 passed"])] },
+      ],
+    },
+    children: [],
+  });
+  show("Panel frame fixture", frameFixture.render(width), width);
+
   const write = new WriteView(theme, {
     model: { status: 'success', path: 'src/app.ts', content: Array.from({ length: 8 }, (_, index) => `line ${index + 1}`).join('\n'), argsComplete: true, lineCount: 8 },
     expanded: false,
