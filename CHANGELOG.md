@@ -7,6 +7,8 @@
 - `BashView` 新增 `layout: "omp"`：无默认标题、Command/Output 同框、Output 分隔线、底部状态/耗时、命令高亮前缀不入源码；默认仍为 `legacy`。
 - `ReadView`/`WriteView` 新增 `layout: "omp"`：路径（Read 附带可信连续范围/requested 范围，Write final 成功行数）进入顶部边框，正文不再重复路径；默认仍为 `legacy`。
 - `EditView` 新增 `layout: "omp"`：单文件路径/操作/真实增删统计进入顶边，多文件保留分文件状态；默认仍为 `legacy`。
+- 修复 frame 顶边在仅有右侧标签时越界 1 列；borderless `headerRight` 恢复右对齐。
+- Bash omp 命令高亮/换行增加 1 MiB、20,000 行、256 KiB 高亮上限；截断提示改为保留前缀的换行；极窄 error 使用安全文本回退。
 - 导出 `FrameLabelPart`、`FrameSection`、`FrameTruncateMode`、`PanelFrameOptions`。
 - 修复 `tests/unit/read-view.test.ts` 在 `exactOptionalPropertyTypes` 下的基线类型错误。
 

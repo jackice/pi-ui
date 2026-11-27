@@ -238,3 +238,40 @@ describe("Panel frame cache", () => {
     expect(counter.calls).toBe(4);
   });
 });
+
+describe("Panel frame edge allocations", () => {
+  it("keeps the top border within width with a right-only header", () => {
+    for (const width of [2, 3, 4, 5, 10, 20, 40]) {
+      const lines = new Panel(plainTheme(), {
+        frame: { header: [], headerRight: [{ text: "R".repeat(90) }] },
+        children: [body(["x"])],
+      }).render(width);
+      if (width >= 10) expect(lines[0]).toContain("R");
+      for (const line of lines) {
+        expect(displayWidth(line)).toBeLessThanOrEqual(width);
+        if (width >= 5) expect(displayWidth(line)).toBe(width);
+      }
+    }
+  });
+
+  it("keeps the top border within width with frame plus a long legacy titleRight", () => {
+    const lines = new Panel(plainTheme(), {
+      titleRight: "✓ · 2.8s · running · meta meta meta",
+      frame: { footer: [{ text: "done" }] },
+      children: [body(["x"])],
+    }).render(20);
+
+    expect(lines[0]).toContain("✓");
+    for (const line of lines) expect(displayWidth(line)).toBe(20);
+  });
+
+  it("right-aligns a borderless headerRight", () => {
+    const lines = new Panel(plainTheme(), {
+      border: "none",
+      frame: { headerRight: [{ text: "✓" }] },
+      children: [body(["x"])],
+    }).render(10);
+
+    expect(lines[0]).toBe("         ✓");
+  });
+});

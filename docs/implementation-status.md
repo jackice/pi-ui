@@ -148,15 +148,15 @@ pnpm gallery
 | L0-01 版本/SHA 锁定 | 完成（pi-tool-ui 侧） | `pi-tool-ui/docs/layout-compatibility.md` |
 | L0-02 旧测试基线 | 完成 | pi-ui 24 文件 / 171 用例通过；修复 `read-view.test.ts` 基线 typecheck 错误 |
 | L1-01 API 快照 | 完成 | `PanelProps.frame`、`ToolCardProps.frame/showHeader`、`BashViewConfig.layout/highlight`；旧字段与默认行为未变 |
-| L1-02 frame 标签/宽度预算 | 完成 | `tests/unit/panel-frame.test.ts`；W=0..240、CJK/组合符/空标签/优先级 |
+| L1-02 frame 标签/宽度预算 | 完成（Reviewer 发现已修复，待复审） | `tests/unit/panel-frame.test.ts`；W=0..240、CJK/组合符/空标签/优先级、right-only 顶边、borderless 右对齐 |
 | L1-03 section 分隔线/footer | 完成 | 同上；空 section 去除、padding 0/1/3、borderless 降级 |
 | L1-04 ToolCard 复用 | 完成 | `tests/unit/tool-card.test.ts` |
 | L1-05 View layout 参数 | 完成（组件层） | Bash/Read/Write/Edit 均支持 `layout: "omp"`，默认 legacy |
 | L1-06 缓存 harness | 完成 | Panel frame 相同 width/revision 不重复计算；props/theme/invalidate 正确失效 |
 | L1-07 Gallery | 完成 | `pnpm gallery`：Bash omp 与 Panel frame fixture（40/80/120/240） |
-| L2-01/02 Bash omp 视图 | 完成（组件层） | `tests/unit/bash-view.test.ts` 20 用例；高亮失败纯文本回退 |
+| L2-01/02 Bash omp 视图 | 完成（组件层） | `tests/unit/bash-view.test.ts` 23 用例；高亮失败纯文本回退、命令安全上限、窄宽 error 回退 |
 | L3-01 Read/Write omp 标题 | 完成（组件层） | `tests/unit/read-view.test.ts`、`write-view.test.ts`；路径仅标题一次、可信/requested 范围、Write final 行数 |
 | L4-01 Edit omp 单文件标题 | 完成（组件层） | `tests/unit/edit-view.test.ts`；单文件路径/统计入顶边、多文件保留分文件、错误不丢失 |
 | G0-Slot / G1-Shared / G2 | pending | 需真实 Pi PTY 探针与独立 Reviewer；未发布 |
 
-命令：`pnpm typecheck`、`pnpm test`（25 文件 / 210 用例）、`pnpm build`、`pnpm gallery` 均通过。
+命令：`pnpm typecheck`、`pnpm test`（25 文件 / 216 用例）、`pnpm build`、`pnpm gallery` 均通过。G1-Shared 仍需候选 tarball/性能基线与复审，未发布。

@@ -1,8 +1,8 @@
-import { middleTruncate, sanitizeLine, wrap } from "../core/ansi.js";
+import { middleTruncate, sanitizeLine, truncate, wrap } from "../core/ansi.js";
 import { CodeBlock, type Highlight } from "../components/code-block.js";
 import { OutputBlock } from "../components/output-block.js";
 import { Panel, type FrameLabelPart, type FrameSection } from "../components/panel.js";
-import { UI_MAX_LINES } from "../core/limits.js";
+import { UI_MAX_BYTES, UI_MAX_LINES, clampUtf8, utf8Bytes } from "../core/limits.js";
 import type { Renderable } from "../core/layout.js";
 import type { Tone, UiTheme } from "../core/theme.js";
 import type { ToolStatus } from "../components/tool-card.js";
@@ -164,6 +164,11 @@ export class BashView {
   private renderOmp(width: number): readonly string[] {
     const { model, expanded, config = {}, showCommand = true } = this.props;
     const status = STATUS[model.status];
+    if (width <= 4 && model.status === "error") {
+      if (width === 1) return [status.glyph];
+      const source = sanitizeLine(model.output.length > 0 ? model.output : "bash error").split("\n");
+      return source.slice(0, 4).map((line, index) => truncate(`${index === 0 ? `${status.glyph} ` : "  "}${line}`, width));
+    }
     const sections: FrameSection[] = [];
     const commandChildren: Renderable[] = [];
 
@@ -212,7 +217,7 @@ export class BashView {
       if (notices.length > 0 || showPath) {
         outputChildren.push({
           render: (inner: number) => {
-            const lines = notices.map((notice) => this.theme.fg("muted", middleTruncate(notice, inner)));
+            const lines = notices.flatMap((notice) => wrap(notice, inner).map((line) => this.theme.fg("muted", line)));
             if (showPath) {
               const prefix = inner >= 20 ? "Full output: " : "Out: ";
               lines.push(this.theme.fg("muted", `${prefix}${middleTruncate(sanitizeLine(model.fullOutputPath ?? ""), Math.max(4, inner - prefix.length))}`));
@@ -257,12 +262,18 @@ interface CommandRenderOptions {
   language?: string;
 }
 
+const HIGHLIGHT_MAX_LINES = 10_000;
+const HIGHLIGHT_MAX_BYTES = 256 * 1024;
+
 function renderCommand(theme: UiTheme, command: string, width: number, options: CommandRenderOptions): string[] {
   if (width <= 0) return [];
-  const source = sanitizeLine(command);
-  const sourceLines = source.split("\n");
+  const clamped = clampUtf8(command, UI_MAX_BYTES);
+  const allLines = sanitizeLine(clamped.text).split("\n");
+  const sourceLines = allLines.slice(0, UI_MAX_LINES);
+  let safety = clamped.truncated || sourceLines.length < allLines.length;
+  const source = sourceLines.join("\n");
   let highlighted: readonly string[] | undefined;
-  if (options.highlight !== undefined) {
+  if (options.highlight !== undefined && sourceLines.length <= HIGHLIGHT_MAX_LINES && utf8Bytes(source) <= HIGHLIGHT_MAX_BYTES) {
     try {
       const result = options.highlight(source, options.language);
       if (result.length === sourceLines.length) highlighted = result;
@@ -274,12 +285,24 @@ function renderCommand(theme: UiTheme, command: string, width: number, options: 
   const prefixed = sourceLines.map((line, index) => `${index === 0 ? "$ " : "  "}${highlighted?.[index] ?? line}`);
   const rows: string[] = [];
   for (const line of prefixed) {
-    if (rows.length >= UI_MAX_LINES) break;
-    rows.push(...wrap(line, width).slice(0, UI_MAX_LINES - rows.length));
+    if (rows.length >= UI_MAX_LINES) {
+      safety = true;
+      break;
+    }
+    const visuals = wrap(line, width);
+    if (rows.length + visuals.length > UI_MAX_LINES) {
+      rows.push(...visuals.slice(0, UI_MAX_LINES - rows.length));
+      safety = true;
+      break;
+    }
+    rows.push(...visuals);
   }
 
-  if (options.expanded || rows.length <= options.maxVisualRows) return rows;
-  const shown = rows.slice(0, Math.max(0, options.maxVisualRows));
-  const hidden = rows.length - shown.length;
-  return [...shown, theme.fg("muted", `… ${hidden} more rows`)];
+  if (!options.expanded && rows.length > options.maxVisualRows) {
+    const shown = rows.slice(0, Math.max(0, options.maxVisualRows));
+    const hidden = rows.length - shown.length;
+    return [...shown, theme.fg("muted", `… ${hidden} more rows`)];
+  }
+  if (safety) rows.push(theme.fg("muted", "UI safety limit — available command not fully shown"));
+  return rows;
 }

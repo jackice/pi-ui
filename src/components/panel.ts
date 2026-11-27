@@ -353,7 +353,7 @@ export class Panel implements Renderable {
     const fittedRight = fitLabels(rightParts, right);
     const leftText = this.renderLabels(fittedLeft);
     const rightText = this.renderLabels(fittedRight);
-    if (leftText.length === 0) return rightText;
+    if (leftText.length === 0) return rightText.length === 0 ? "" : joinSides("", rightText, width);
     if (rightText.length === 0) return leftText;
     return joinSides(leftText, rightText, width);
   }
@@ -368,7 +368,7 @@ function allocateHeader(
   rightNeeded: number,
   innerWidth: number,
 ): { left: number; right: number } {
-  const leftDeco = leftNeeded > 0 ? 3 : 0;
+  const leftDeco = leftNeeded > 0 ? 3 : 1;
   const rightDeco = rightNeeded > 0 ? 2 : 0;
   if (leftDeco + leftNeeded + rightDeco + rightNeeded <= innerWidth) {
     return { left: leftNeeded, right: rightNeeded };
@@ -378,7 +378,7 @@ function allocateHeader(
   if (leftNeeded > 0 && rightNeeded > 0) {
     right = Math.min(rightNeeded, Math.max(0, innerWidth - leftDeco - 1));
   } else if (rightNeeded > 0) {
-    right = Math.min(rightNeeded, Math.max(0, innerWidth - rightDeco));
+    right = Math.min(rightNeeded, Math.max(0, innerWidth - rightDeco - 1));
   }
   const rightActual = right > 0 ? right + rightDeco : 0;
   const left = Math.max(0, innerWidth - rightActual - leftDeco);

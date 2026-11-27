@@ -261,3 +261,45 @@ describe("BashView omp layout", () => {
     expect(text).toContain("Bash");
   });
 });
+
+describe("BashView omp guardrails", () => {
+  const omp = { layout: "omp" as const };
+
+  it("keeps truncation counts readable at narrow widths", () => {
+    for (const width of [20, 40]) {
+      const text = new BashView(plainTheme(), {
+        model: model({ output: "short", truncation: { totalLines: 2100, outputLines: 2000 } }),
+        expanded: false,
+        config: omp,
+      }).render(width).join("\n");
+      expect(text).toContain("truncated");
+      expect(text).toContain("2000");
+      expect(text).toMatch(/truncated/);
+    }
+  });
+
+  it("falls back to legacy error layout at very narrow widths", () => {
+    for (const width of [1, 2, 3, 4]) {
+      const text = new BashView(plainTheme(), {
+        model: model({ status: "error", output: "x" }),
+        expanded: false,
+        config: omp,
+      }).render(width).join("\n");
+      expect(text).toContain("✗");
+    }
+  });
+
+  it("bounds very large commands and reports the safety limit", () => {
+    const command = Array.from({ length: 20050 }, (_, index) => `line ${index}`).join("\n");
+    let highlighted = 0;
+    const text = new BashView(plainTheme(), {
+      model: model({ command, output: "" }),
+      expanded: true,
+      config: { ...omp, highlight: (source) => { highlighted = source.length; return source.split("\n"); } },
+    }).render(60).join("\n");
+
+    expect(highlighted).toBe(0);
+    expect(text).toContain("UI safety limit");
+    for (const line of text.split("\n")) expect(displayWidth(line)).toBeLessThanOrEqual(60);
+  });
+});
