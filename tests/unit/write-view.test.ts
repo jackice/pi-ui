@@ -206,6 +206,17 @@ describe("WriteView omp layout", () => {
     for (const line of lines) expect(displayWidth(line)).toBe(60);
   });
 
+  it("keeps the tool name and line count visible with a long path at 40 columns", () => {
+    const text = new WriteView(plainTheme(), {
+      model: model({ path: "src/中文/very/long/path/index.ts" }),
+      expanded: false,
+      config: omp,
+    }).render(40).join("\n");
+    const top = text.split("\n")[0] ?? "";
+    expect(top).toContain("Write");
+    expect(top).toContain("20 lines");
+  });
+
   it("does not claim a final line count while streaming or running", () => {
     const streaming = new WriteView(plainTheme(), {
       model: model({ status: "streaming", argsComplete: false }),
@@ -236,6 +247,20 @@ describe("WriteView omp layout", () => {
         config: omp,
       }).render(width);
       for (const line of lines) expect(displayWidth(line)).toBeLessThanOrEqual(width);
+    }
+  });
+});
+
+describe("WriteView omp narrow error", () => {
+  it("keeps a failure marker at 1–4 columns", () => {
+    for (const width of [1, 2, 3, 4, 5, 6]) {
+      const text = new WriteView(plainTheme(), {
+        model: model({ status: "error", notices: ["permission denied"] }),
+        expanded: false,
+        config: { layout: "omp" },
+      }).render(width).join("\n");
+      expect(text).toContain("✗");
+      for (const line of text.split("\n")) expect(displayWidth(line)).toBeLessThanOrEqual(width);
     }
   });
 });

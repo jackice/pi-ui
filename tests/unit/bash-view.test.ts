@@ -278,8 +278,8 @@ describe("BashView omp guardrails", () => {
     }
   });
 
-  it("falls back to legacy error layout at very narrow widths", () => {
-    for (const width of [1, 2, 3, 4]) {
+  it("falls back to safe error text at very narrow widths", () => {
+    for (const width of [1, 2, 3, 4, 5, 6]) {
       const text = new BashView(plainTheme(), {
         model: model({ status: "error", output: "x" }),
         expanded: false,
@@ -287,18 +287,40 @@ describe("BashView omp guardrails", () => {
       }).render(width).join("\n");
       expect(text).toContain("✗");
     }
+    expect(new BashView(plainTheme(), { model: model({ status: "error", output: "x" }), expanded: false, config: omp }).render(0)).toEqual([]);
+  });
+
+  it("reports the safety limit in collapsed mode", () => {
+    const command = Array.from({ length: 20050 }, (_, index) => `line ${index}`).join("\n");
+    const text = new BashView(plainTheme(), {
+      model: model({ command, output: "" }),
+      expanded: false,
+      config: omp,
+    }).render(60).join("\n");
+    expect(text).toContain("UI safety limit");
+  });
+
+  it("limits expanded command highlighting to the first 200 lines", () => {
+    const command = Array.from({ length: 500 }, (_, index) => `line ${index}`).join("\n");
+    const seen: string[] = [];
+    new BashView(plainTheme(), {
+      model: model({ command, output: "" }),
+      expanded: true,
+      config: { ...omp, highlight: (source) => { seen.push(source); return source.split("\n"); } },
+    }).render(60);
+    expect(seen[0]?.split("\n")).toHaveLength(200);
   });
 
   it("bounds very large commands and reports the safety limit", () => {
     const command = Array.from({ length: 20050 }, (_, index) => `line ${index}`).join("\n");
-    let highlighted = 0;
+    let highlightedLines = 0;
     const text = new BashView(plainTheme(), {
       model: model({ command, output: "" }),
       expanded: true,
-      config: { ...omp, highlight: (source) => { highlighted = source.length; return source.split("\n"); } },
+      config: { ...omp, highlight: (source) => { highlightedLines = source.split("\n").length; return source.split("\n"); } },
     }).render(60).join("\n");
 
-    expect(highlighted).toBe(0);
+    expect(highlightedLines).toBe(200);
     expect(text).toContain("UI safety limit");
     for (const line of text.split("\n")) expect(displayWidth(line)).toBeLessThanOrEqual(60);
   });

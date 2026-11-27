@@ -1,4 +1,4 @@
-import { sanitizeLine, wrap } from "../core/ansi.js";
+import { sanitizeLine, truncate, wrap } from "../core/ansi.js";
 import type { Renderable } from "../core/layout.js";
 import type { Tone, UiTheme } from "../core/theme.js";
 import { CodeFrame } from "../components/code-frame.js";
@@ -29,6 +29,7 @@ export class EditView {
   private props: EditViewProps;
   private theme: UiTheme;
   private panel: Panel;
+  private narrowPanel: Panel | undefined;
 
   constructor(theme: UiTheme, props: EditViewProps) {
     this.theme = theme;
@@ -39,11 +40,13 @@ export class EditView {
   setProps(props: Partial<EditViewProps>): void {
     this.props = { ...this.props, ...props };
     this.panel = this.buildPanel();
+    this.narrowPanel = undefined;
   }
 
   setTheme(theme: UiTheme): void {
     this.theme = theme;
     this.panel = this.buildPanel();
+    this.narrowPanel = undefined;
   }
 
   invalidate(): void {
@@ -51,11 +54,25 @@ export class EditView {
   }
 
   render(width: number): readonly string[] {
+    if (this.props.layout === "omp" && this.props.model.status === "error" && width <= 6) {
+      if (width <= 1) return ["✗"];
+      return [truncate("✗ Edit", width)];
+    }
+    if (width <= 0) return [];
+    const single = this.props.model.files.length === 1 ? this.props.model.files[0] : undefined;
+    if (this.props.layout === "omp" && width < 40 && fullyMigrated(single)) {
+      this.narrowPanel ??= this.buildStandardPanel();
+      return this.narrowPanel.render(width);
+    }
     return this.panel.render(width);
   }
 
   private buildPanel(): Panel {
     if (this.props.layout === "omp") return this.buildOmpPanel();
+    return this.buildStandardPanel();
+  }
+
+  private buildStandardPanel(): Panel {
     const status = statusMeta(this.props.model.status);
     const rightParts = [status.label];
     if (this.props.model.durationMs !== undefined) rightParts.push(`${this.props.model.durationMs}ms`);
@@ -74,17 +91,17 @@ export class EditView {
     const model = this.props.model;
     const status = statusMeta(model.status);
     const single = model.files.length === 1 ? model.files[0] : undefined;
-    const header: FrameLabelPart[] = [{ text: this.props.title ?? "Edit" }];
+    const header: FrameLabelPart[] = [{ text: this.props.title ?? "Edit", priority: 10 }];
     if (single !== undefined) {
       const path = single.sourcePath === undefined ? single.path : `${single.sourcePath} → ${single.path}`;
-      header.push({ text: path, tone: "muted", priority: 5, truncate: "middle" });
+      header.push({ text: path, tone: "muted", priority: 2, truncate: "middle" });
       if (single.operation !== "update") {
-        header.push({ text: operationLabel(single.operation), tone: "muted", priority: 4 });
+        header.push({ text: operationLabel(single.operation), tone: "muted", priority: 6 });
       }
       const meta = fileMeta(single);
-      if (meta.length > 0) header.push({ text: meta, tone: "muted", priority: 3 });
+      if (meta.length > 0) header.push({ text: meta, tone: "muted", priority: 8 });
     } else if (model.files.length > 1) {
-      header.push({ text: `${model.files.length} files`, tone: "muted", priority: 3 });
+      header.push({ text: `${model.files.length} files`, tone: "muted", priority: 4 });
     }
 
     const footer: FrameLabelPart[] = [];

@@ -96,10 +96,41 @@ describe("ReadView omp layout", () => {
 
     expect(lines[0]).toContain("Read");
     expect(lines[0]).toContain("src/app.ts");
-    expect(lines[0]).toContain("5–24");
+    expect(lines[0]).toContain("requested @5 +20");
     expect(text.split("src/app.ts")).toHaveLength(2);
     expect(text).not.toContain("Output");
     for (const line of lines) expect(displayWidth(line)).toBe(70);
+  });
+
+  it("uses an adapter-proven actual range when provided", () => {
+    const text = new ReadView(plainTheme(), {
+      model: model({ actualRange: "21–24" }),
+      expanded: false,
+      config: omp,
+    }).render(70).join("\n");
+    expect(text).toContain("21–24");
+    expect(text).not.toContain("requested");
+  });
+
+  it("keeps the tool name and range visible with a long path at 40 columns", () => {
+    const text = new ReadView(plainTheme(), {
+      model: model({ path: "src/中文/very/long/path/index.ts", actualRange: "21–24" }),
+      expanded: false,
+      config: omp,
+    }).render(40).join("\n");
+    expect(text.split("\n")[0]).toContain("Read");
+    expect(text).toContain("21–24");
+  });
+
+  it("keeps a truncation count readable at narrow widths", () => {
+    const text = new ReadView(plainTheme(), {
+      model: model({ truncation: { outputLines: 20, totalLines: 2100 } }),
+      expanded: false,
+      config: omp,
+    }).render(20).join("\n");
+    expect(text).toContain("truncated");
+    expect(text).toContain("20 of");
+    expect(text).toContain("2100");
   });
 
   it("labels a non-contiguous range as requested instead of fabricating bounds", () => {
@@ -149,6 +180,20 @@ describe("ReadView omp layout", () => {
         config: omp,
       }).render(width);
       for (const line of lines) expect(displayWidth(line)).toBeLessThanOrEqual(width);
+    }
+  });
+});
+
+describe("ReadView omp narrow error", () => {
+  it("keeps a failure marker at 1–4 columns", () => {
+    for (const width of [1, 2, 3, 4, 5, 6]) {
+      const text = new ReadView(plainTheme(), {
+        model: model({ status: "error", truncation: { firstLineExceedsLimit: true } }),
+        expanded: false,
+        config: { layout: "omp" },
+      }).render(width).join("\n");
+      expect(text).toContain("✗");
+      for (const line of text.split("\n")) expect(displayWidth(line)).toBeLessThanOrEqual(width);
     }
   });
 });

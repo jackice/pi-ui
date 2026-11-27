@@ -88,13 +88,15 @@ export class WriteView {
   private renderOmp(width: number): readonly string[] {
     const { model, config = {} } = this.props;
     const status = STATUS[model.status];
+    if (width <= 0) return [];
+    if (width <= 6 && model.status === "error") return narrowError(status.glyph, "Write", width);
     const children = this.buildChildren(false);
-    const header: FrameLabelPart[] = [{ text: "Write" }];
+    const header: FrameLabelPart[] = [{ text: "Write", priority: 10 }];
     if (config.showPath !== false && model.path !== undefined) {
-      header.push({ text: model.path, tone: "muted", priority: 5, truncate: "middle" });
+      header.push({ text: model.path, tone: "muted", priority: 2, truncate: "middle" });
     }
     if (model.status === "success" && model.lineCount !== undefined) {
-      header.push({ text: `${model.lineCount} lines`, tone: "muted", priority: 3 });
+      header.push({ text: `${model.lineCount} lines`, tone: "muted", priority: 8 });
     }
 
     return new Panel(this.theme, {
@@ -165,6 +167,11 @@ export class WriteView {
     }
     return children;
   }
+}
+
+function narrowError(glyph: string, label: string, width: number): string[] {
+  if (width <= 1) return [glyph];
+  return [truncate(`${glyph} ${label}`, width)];
 }
 
 function statusBorderTone(status: ToolStatus): Tone {

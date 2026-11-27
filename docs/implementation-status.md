@@ -155,8 +155,8 @@ pnpm gallery
 | L1-06 缓存 harness | 完成 | Panel frame 相同 width/revision 不重复计算；props/theme/invalidate 正确失效 |
 | L1-07 Gallery | 完成 | `pnpm gallery`：Bash omp 与 Panel frame fixture（40/80/120/240） |
 | L2-01/02 Bash omp 视图 | 完成（组件层） | `tests/unit/bash-view.test.ts` 23 用例；高亮失败纯文本回退、命令安全上限、窄宽 error 回退 |
-| L3-01 Read/Write omp 标题 | 完成（组件层） | `tests/unit/read-view.test.ts`、`write-view.test.ts`；路径仅标题一次、可信/requested 范围、Write final 行数 |
-| L4-01 Edit omp 单文件标题 | 完成（组件层） | `tests/unit/edit-view.test.ts`；单文件路径/统计入顶边、多文件保留分文件、错误不丢失 |
+| L3-01 Read/Write omp 标题 | 组件实现（复审问题已修复，待复审） | 路径仅标题一次；实际范围仅用 adapter `actualRange`，否则 requested；Write final 行数 |
+| L4-01 Edit omp 单文件标题 | 组件实现（复审问题已修复，待复审） | 单文件路径/统计入顶边；窄宽回退 legacy 保留统计；多文件保留分文件 |
 | G0-Slot / G1-Shared / G2 | pending | 需真实 Pi PTY 探针与独立 Reviewer；未发布 |
 
-命令：`pnpm typecheck`、`pnpm test`（25 文件 / 216 用例）、`pnpm build`、`pnpm gallery` 均通过。G1-Shared 仍需候选 tarball/性能基线与复审，未发布。
+命令：`pnpm typecheck`、`pnpm test`（25 文件 / 226 用例）、`pnpm build`、`pnpm gallery` 均通过。G1-Shared 仍需候选 tarball/性能基线与独立复审，未发布。

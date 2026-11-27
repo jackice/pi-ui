@@ -8,6 +8,8 @@
 - `ReadView`/`WriteView` 新增 `layout: "omp"`：路径（Read 附带可信连续范围/requested 范围，Write final 成功行数）进入顶部边框，正文不再重复路径；默认仍为 `legacy`。
 - `EditView` 新增 `layout: "omp"`：单文件路径/操作/真实增删统计进入顶边，多文件保留分文件状态；默认仍为 `legacy`。
 - 修复 frame 顶边在仅有右侧标签时越界 1 列；borderless `headerRight` 恢复右对齐。
+- omp 顶边优先级调整为工具名优先；Edit 窄宽保留分文件统计；Read 仅在 adapter 提供 `actualRange` 时显示实际范围。
+- Read 截断提示改为换行保留前缀；Read/Write/Edit/Bash 极窄 error 统一安全文本回退；Bash 折叠态显示 safety limit，expanded 高亮上限 200 行。
 - Bash omp 命令高亮/换行增加 1 MiB、20,000 行、256 KiB 高亮上限；截断提示改为保留前缀的换行；极窄 error 使用安全文本回退。
 - 导出 `FrameLabelPart`、`FrameSection`、`FrameTruncateMode`、`PanelFrameOptions`。
 - 修复 `tests/unit/read-view.test.ts` 在 `exactOptionalPropertyTypes` 下的基线类型错误。

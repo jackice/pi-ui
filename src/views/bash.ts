@@ -163,8 +163,9 @@ export class BashView {
 
   private renderOmp(width: number): readonly string[] {
     const { model, expanded, config = {}, showCommand = true } = this.props;
+    if (width <= 0) return [];
     const status = STATUS[model.status];
-    if (width <= 4 && model.status === "error") {
+    if (width <= 6 && model.status === "error") {
       if (width === 1) return [status.glyph];
       const source = sanitizeLine(model.output.length > 0 ? model.output : "bash error").split("\n");
       return source.slice(0, 4).map((line, index) => truncate(`${index === 0 ? `${status.glyph} ` : "  "}${line}`, width));
@@ -271,12 +272,15 @@ function renderCommand(theme: UiTheme, command: string, width: number, options: 
   const allLines = sanitizeLine(clamped.text).split("\n");
   const sourceLines = allLines.slice(0, UI_MAX_LINES);
   let safety = clamped.truncated || sourceLines.length < allLines.length;
-  const source = sourceLines.join("\n");
   let highlighted: readonly string[] | undefined;
-  if (options.highlight !== undefined && sourceLines.length <= HIGHLIGHT_MAX_LINES && utf8Bytes(source) <= HIGHLIGHT_MAX_BYTES) {
+  const highlightLimit = options.expanded ? Math.min(sourceLines.length, 200) : sourceLines.length;
+  const highlightSource = sourceLines.slice(0, highlightLimit).join("\n");
+  if (options.highlight !== undefined && highlightLimit <= HIGHLIGHT_MAX_LINES && utf8Bytes(highlightSource) <= HIGHLIGHT_MAX_BYTES) {
     try {
-      const result = options.highlight(source, options.language);
-      if (result.length === sourceLines.length) highlighted = result;
+      const result = options.highlight(highlightSource, options.language);
+      if (result.length === highlightLimit) {
+        highlighted = [...result, ...sourceLines.slice(highlightLimit)];
+      }
     } catch {
       // 高亮失败时退回纯文本。
     }
@@ -301,7 +305,8 @@ function renderCommand(theme: UiTheme, command: string, width: number, options: 
   if (!options.expanded && rows.length > options.maxVisualRows) {
     const shown = rows.slice(0, Math.max(0, options.maxVisualRows));
     const hidden = rows.length - shown.length;
-    return [...shown, theme.fg("muted", `… ${hidden} more rows`)];
+    const summary = safety ? `… ${hidden} more rows · UI safety limit` : `… ${hidden} more rows`;
+    return [...shown, theme.fg("muted", summary)];
   }
   if (safety) rows.push(theme.fg("muted", "UI safety limit — available command not fully shown"));
   return rows;

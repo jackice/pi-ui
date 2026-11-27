@@ -199,10 +199,32 @@ describe("EditView omp layout", () => {
     expect(lines.join("\n")).toContain("permission denied");
   });
 
+  it("keeps stats visible at narrow widths", () => {
+    const fixture = model({ files: [{ path: "src/中文/long/path.ts", operation: "update", status: "success", additions: 2, deletions: 3, hunks: [] }] });
+    for (const width of [20, 30, 40]) {
+      const text = new EditView(plainTheme(), { model: fixture, layout: "omp" }).render(width).join("\n");
+      expect(text).toContain("+2 -3");
+      expect(text.split("\n")[0]).toContain("Edit");
+    }
+  });
+
   it("stays within the width matrix", () => {
     for (const width of [0, 1, 2, 10, 20, 40, 80, 120, 240]) {
       const lines = new EditView(plainTheme(), { model: model({ files: [{ path: "src/中文/long/path.ts", operation: "update", status: "success", additions: 2, deletions: 3, hunks: [] }] }), layout: "omp" }).render(width);
       for (const line of lines) expect(displayWidth(line)).toBeLessThanOrEqual(width);
+    }
+  });
+});
+
+describe("EditView omp narrow error", () => {
+  it("keeps a failure marker at 1–4 columns", () => {
+    for (const width of [1, 2, 3, 4, 5, 6]) {
+      const text = new EditView(plainTheme(), {
+        model: model({ status: "error", files: [{ path: "src/a.ts", operation: "update", status: "error", hunks: [], error: "permission denied" }] }),
+        layout: "omp",
+      }).render(width).join("\n");
+      expect(text).toContain("✗");
+      for (const line of text.split("\n")) expect(displayWidth(line)).toBeLessThanOrEqual(width);
     }
   });
 });

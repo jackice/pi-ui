@@ -1,4 +1,4 @@
-import { middleTruncate, sanitizeLine, truncate } from "../core/ansi.js";
+import { middleTruncate, sanitizeLine, truncate, wrap } from "../core/ansi.js";
 import { CodeBlock, type Highlight } from "../components/code-block.js";
 import { OutputBlock } from "../components/output-block.js";
 import { Panel, type FrameLabelPart } from "../components/panel.js";
@@ -33,6 +33,8 @@ export interface ReadViewModel {
   language?: string;
   truncation?: ReadTruncation;
   rawFallback?: string;
+  /** 仅当 adapter 能证明正文边界时设置；否则显示 requested 范围。 */
+  actualRange?: string;
 }
 
 export interface ReadViewConfig {
@@ -111,13 +113,15 @@ export class ReadView {
   private renderOmp(width: number): readonly string[] {
     const { model, config = {} } = this.props;
     const status = STATUS[model.status];
+    if (width <= 0) return [];
+    if (width <= 6 && model.status === "error") return narrowError(status.glyph, "Read", width);
     const children = this.buildChildren(false);
-    const header: FrameLabelPart[] = [{ text: "Read" }];
+    const header: FrameLabelPart[] = [{ text: "Read", priority: 10 }];
     if (config.showPath !== false && model.path !== undefined) {
-      header.push({ text: model.path, tone: "muted", priority: 5, truncate: "middle" });
+      header.push({ text: model.path, tone: "muted", priority: 2, truncate: "middle" });
     }
-    const range = trustedRange(model) ?? requestedRange(model, true);
-    if (range !== undefined) header.push({ text: range, tone: "muted", priority: 3 });
+    const range = model.actualRange ?? requestedRange(model, true);
+    if (range !== undefined) header.push({ text: range, tone: "muted", priority: 6 });
 
     return new Panel(this.theme, {
       title: "",
@@ -146,7 +150,7 @@ export class ReadView {
     const notice = model.truncation === undefined ? undefined : noticeFor(model.truncation);
     if (notice !== undefined) {
       children.push({
-        render: (inner: number) => [this.theme.fg("warning", middleTruncate(notice, inner))],
+        render: (inner: number) => wrap(notice, inner).map((line) => this.theme.fg("warning", line)),
       });
     }
 
@@ -194,16 +198,10 @@ function requestedRange(model: ReadViewModel, prefixed = false): string | undefi
   return `${prefixed ? "requested " : ""}${parts.join(" ")}`;
 }
 
-function trustedRange(model: ReadViewModel): string | undefined {
-  if (model.status !== "success") return undefined;
-  const numbers = model.lines.flatMap((line) => line.number === null ? [] : [line.number]);
-  if (numbers.length === 0) return undefined;
-  for (let index = 1; index < numbers.length; index++) {
-    if (numbers[index] !== numbers[index - 1]! + 1) return undefined;
-  }
-  const first = numbers[0]!;
-  const last = numbers.at(-1)!;
-  return first === last ? `${first}` : `${first}–${last}`;
+
+function narrowError(glyph: string, label: string, width: number): string[] {
+  if (width <= 1) return [glyph];
+  return [truncate(`${glyph} ${label}`, width)];
 }
 
 function statusBorderTone(status: ToolStatus): Tone {
