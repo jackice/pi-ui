@@ -2,7 +2,7 @@ import { sanitizeLine, wrap } from "../core/ansi.js";
 import type { Renderable } from "../core/layout.js";
 import type { Tone, UiTheme } from "../core/theme.js";
 import { CodeFrame } from "../components/code-frame.js";
-import { Panel } from "../components/panel.js";
+import { Panel, type FrameLabelPart } from "../components/panel.js";
 import { StatusLine } from "../components/status-line.js";
 import type { EditStatus, EditViewModel, FileEditStatus, FileEditView, FileOperation } from "../diff/types.js";
 
@@ -13,6 +13,8 @@ export interface EditViewProps {
   title?: string;
   maxHunks?: number;
   maxLines?: number;
+  /** 缺省 legacy；omp 单文件把路径与统计移入顶部边框，多文件保留分文件信息。 */
+  layout?: "legacy" | "omp";
 }
 
 interface StatusMeta {
@@ -53,6 +55,7 @@ export class EditView {
   }
 
   private buildPanel(): Panel {
+    if (this.props.layout === "omp") return this.buildOmpPanel();
     const status = statusMeta(this.props.model.status);
     const rightParts = [status.label];
     if (this.props.model.durationMs !== undefined) rightParts.push(`${this.props.model.durationMs}ms`);
@@ -67,7 +70,42 @@ export class EditView {
     });
   }
 
-  private buildChildren(): Renderable[] {
+  private buildOmpPanel(): Panel {
+    const model = this.props.model;
+    const status = statusMeta(model.status);
+    const single = model.files.length === 1 ? model.files[0] : undefined;
+    const header: FrameLabelPart[] = [{ text: this.props.title ?? "Edit" }];
+    if (single !== undefined) {
+      const path = single.sourcePath === undefined ? single.path : `${single.sourcePath} → ${single.path}`;
+      header.push({ text: path, tone: "muted", priority: 5, truncate: "middle" });
+      if (single.operation !== "update") {
+        header.push({ text: operationLabel(single.operation), tone: "muted", priority: 4 });
+      }
+      const meta = fileMeta(single);
+      if (meta.length > 0) header.push({ text: meta, tone: "muted", priority: 3 });
+    } else if (model.files.length > 1) {
+      header.push({ text: `${model.files.length} files`, tone: "muted", priority: 3 });
+    }
+
+    const footer: FrameLabelPart[] = [];
+    if (model.status !== "success") footer.push({ text: status.label, tone: status.tone });
+    if (model.durationMs !== undefined) footer.push({ text: `${model.durationMs}ms`, tone: "muted" });
+
+    return new Panel(this.theme, {
+      title: "",
+      frame: {
+        header,
+        sections: [{ children: this.buildChildren(fullyMigrated(single)) }],
+        ...(footer.length === 0 ? {} : { footer }),
+        borderTone: status.tone === "success" ? "border" : status.tone,
+      },
+      border: "rounded",
+      paddingX: 1,
+      children: [],
+    });
+  }
+
+  private buildChildren(skipSingleStatus = false): Renderable[] {
     const model = this.props.model;
     const expanded = this.props.expanded === true;
     const maxFiles = positive(this.props.maxFiles, DEFAULT_MAX_FILES);
@@ -83,7 +121,7 @@ export class EditView {
 
     visibleFiles.forEach((file, index) => {
       if (index > 0) children.push(SPACER);
-      children.push(this.fileStatusLine(file));
+      if (!(skipSingleStatus && visibleFiles.length === 1)) children.push(this.fileStatusLine(file));
 
       if (file.error !== undefined) {
         children.push(textBlock(this.theme, file.error, "error"));
@@ -208,6 +246,15 @@ function fileMeta(file: FileEditView): string {
 function basename(path: string): string {
   const parts = path.split(/[\\/]/).filter(Boolean);
   return parts.at(-1) ?? path;
+}
+
+function fullyMigrated(file: FileEditView | undefined): boolean {
+  if (file === undefined) return false;
+  return file.status === "success"
+    && file.operation === "update"
+    && file.error === undefined
+    && file.warnings === undefined
+    && file.truncated !== true;
 }
 
 function textBlock(theme: UiTheme, text: string, tone: Tone): Renderable {

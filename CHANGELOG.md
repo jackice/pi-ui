@@ -6,6 +6,7 @@
 - `ToolCard` 新增可选 `frame`/`showHeader`，复用 Panel frame，不改变 legacy 默认。
 - `BashView` 新增 `layout: "omp"`：无默认标题、Command/Output 同框、Output 分隔线、底部状态/耗时、命令高亮前缀不入源码；默认仍为 `legacy`。
 - `ReadView`/`WriteView` 新增 `layout: "omp"`：路径（Read 附带可信连续范围/requested 范围，Write final 成功行数）进入顶部边框，正文不再重复路径；默认仍为 `legacy`。
+- `EditView` 新增 `layout: "omp"`：单文件路径/操作/真实增删统计进入顶边，多文件保留分文件状态；默认仍为 `legacy`。
 - 导出 `FrameLabelPart`、`FrameSection`、`FrameTruncateMode`、`PanelFrameOptions`。
 - 修复 `tests/unit/read-view.test.ts` 在 `exactOptionalPropertyTypes` 下的基线类型错误。
 

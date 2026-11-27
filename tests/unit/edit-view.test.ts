@@ -141,3 +141,68 @@ describe("EditView", () => {
     }
   });
 });
+
+describe("EditView omp layout", () => {
+  it("moves a single-file path and stats into the header without duplicating", () => {
+    const lines = new EditView(plainTheme(), { model: model(), layout: "omp" }).render(70);
+    const text = lines.join("\n");
+
+    expect(lines[0]).toContain("Edit");
+    expect(lines[0]).toContain("src/a.ts");
+    expect(lines[0]).toContain("+1 -1");
+    expect(text.split("src/a.ts")).toHaveLength(2);
+    expect(text).toContain("old");
+    expect(text).toContain("new");
+    for (const line of lines) expect(displayWidth(line)).toBe(70);
+  });
+
+  it("shows rename source and target in the header", () => {
+    const lines = new EditView(plainTheme(), {
+      model: model({
+        files: [{ path: "src/b.ts", sourcePath: "src/a.ts", operation: "rename", status: "success", hunks: [] }],
+      }),
+      layout: "omp",
+    }).render(70);
+
+    expect(lines[0]).toContain("src/a.ts → src/b.ts");
+  });
+
+  it("keeps per-file status for multiple files and does not aggregate stats", () => {
+    const lines = new EditView(plainTheme(), {
+      model: model({
+        files: [
+          { path: "src/a.ts", operation: "update", status: "success", additions: 1, deletions: 1, hunks: [] },
+          { path: "src/b.ts", operation: "update", status: "error", hunks: [], error: "disk full" },
+        ],
+      }),
+      layout: "omp",
+    }).render(70);
+    const text = lines.join("\n");
+
+    expect(lines[0]).toContain("2 files");
+    expect(lines[0]).not.toContain("+1");
+    expect(text).toContain("src/a.ts");
+    expect(text).toContain("src/b.ts");
+    expect(text).toContain("disk full");
+  });
+
+  it("keeps error state visible for a single file", () => {
+    const lines = new EditView(plainTheme(), {
+      model: model({
+        status: "error",
+        files: [{ path: "src/a.ts", operation: "update", status: "error", hunks: [], error: "permission denied" }],
+      }),
+      layout: "omp",
+    }).render(70);
+
+    expect(lines.at(-1)).toContain("error");
+    expect(lines.join("\n")).toContain("permission denied");
+  });
+
+  it("stays within the width matrix", () => {
+    for (const width of [0, 1, 2, 10, 20, 40, 80, 120, 240]) {
+      const lines = new EditView(plainTheme(), { model: model({ files: [{ path: "src/中文/long/path.ts", operation: "update", status: "success", additions: 2, deletions: 3, hunks: [] }] }), layout: "omp" }).render(width);
+      for (const line of lines) expect(displayWidth(line)).toBeLessThanOrEqual(width);
+    }
+  });
+});

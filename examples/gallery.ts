@@ -168,6 +168,9 @@ function gallery(width: number): void {
   const partial = new EditView(theme, { model: partialModel, expanded: true });
   show("Edit partial fixture", partial.render(width), width);
 
+  const editOmp = new EditView(theme, { model: editModel, layout: "omp" });
+  show("Edit omp fixture", editOmp.render(width), width);
+
   const bash = new BashView(theme, {
     model: {
       status: "success",
