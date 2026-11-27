@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.0
 
 - `Panel` 新增可选 `frame`：结构化 header/headerRight/footer 标签（优先级与裁切策略）、named section 分隔线、footer 底边嵌入、`borderTone`；未传 `frame` 时保持旧布局逐行等价。
 - `ToolCard` 新增可选 `frame`/`showHeader`，复用 Panel frame，不改变 legacy 默认。
