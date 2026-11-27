@@ -187,3 +187,55 @@ describe("WriteView safety", () => {
     expect(text).not.toContain("more lines");
   });
 });
+
+describe("WriteView omp layout", () => {
+  const omp = { layout: "omp" as const };
+
+  it("moves path and final line count into the header exactly once", () => {
+    const lines = new WriteView(plainTheme(), {
+      model: model(),
+      expanded: false,
+      config: omp,
+    }).render(60);
+    const text = lines.join("\n");
+
+    expect(lines[0]).toContain("Write");
+    expect(lines[0]).toContain("src/app.ts");
+    expect(lines[0]).toContain("20 lines");
+    expect(text.split("src/app.ts")).toHaveLength(2);
+    for (const line of lines) expect(displayWidth(line)).toBe(60);
+  });
+
+  it("does not claim a final line count while streaming or running", () => {
+    const streaming = new WriteView(plainTheme(), {
+      model: model({ status: "streaming", argsComplete: false }),
+      expanded: false,
+      config: omp,
+    }).render(60);
+    expect(streaming[0]).not.toContain("20 lines");
+    expect(streaming.at(-1)).toContain("●");
+    expect(streaming.join("\n")).toContain("line 20");
+  });
+
+  it("keeps error notices and the error glyph", () => {
+    const lines = new WriteView(plainTheme(), {
+      model: model({ status: "error", notices: ["permission denied"] }),
+      expanded: false,
+      config: omp,
+    }).render(60);
+
+    expect(lines.at(-1)).toContain("✗");
+    expect(lines.join("\n")).toContain("permission denied");
+  });
+
+  it("stays within the width matrix", () => {
+    for (const width of [0, 1, 2, 10, 20, 40, 80, 120, 240]) {
+      const lines = new WriteView(plainTheme(), {
+        model: model({ path: "src/中文/very/long/path/index.ts" }),
+        expanded: false,
+        config: omp,
+      }).render(width);
+      for (const line of lines) expect(displayWidth(line)).toBeLessThanOrEqual(width);
+    }
+  });
+});

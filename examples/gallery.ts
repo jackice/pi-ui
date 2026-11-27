@@ -217,6 +217,24 @@ function gallery(width: number): void {
   });
   show("Read view fixture", read.render(width), width);
 
+  const writeOmp = new WriteView(theme, {
+    model: { status: 'success', path: 'test.html', content: ["<!doctype html>", "<html lang=\"zh-CN\">", "  <body>", "    <p>hello</p>", "  </body>", "</html>"].join('\n'), argsComplete: true, lineCount: 6 },
+    expanded: false,
+    config: { layout: 'omp' },
+  });
+  show("Write omp fixture", writeOmp.render(width), width);
+
+  const readOmp = new ReadView(theme, {
+    model: { status: 'success', path: 'src/index.ts', source: 'native', contentKind: 'code', requestedOffset: 21, requestedLimit: 4, lines: [
+      { text: 'export function render() {', number: 21 },
+      { text: '  return renderCard();', number: 22 },
+      { text: '}', number: 23 },
+    ] },
+    expanded: false,
+    config: { layout: 'omp' },
+  });
+  show("Read omp fixture", readOmp.render(width), width);
+
   const todo = new TodoView(theme, { model: todoModel, maxLines: 14 });
   show("TODO HUD fixture", todo.render(width), width);
 

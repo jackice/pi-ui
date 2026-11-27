@@ -1,7 +1,7 @@
 import { middleTruncate, sanitizeLine, truncate } from "../core/ansi.js";
 import { UI_MAX_LINES, takeLines } from "../core/limits.js";
 import { CodeBlock, type Highlight } from "../components/code-block.js";
-import { Panel } from "../components/panel.js";
+import { Panel, type FrameLabelPart } from "../components/panel.js";
 import type { Renderable } from "../core/layout.js";
 import type { Tone, UiTheme } from "../core/theme.js";
 import type { ToolStatus } from "../components/tool-card.js";
@@ -17,6 +17,8 @@ export interface WriteViewModel {
 }
 
 export interface WriteViewConfig {
+  /** 缺省 legacy；omp 将路径与 final 成功行数放入顶部边框。 */
+  layout?: "legacy" | "omp";
   previewLines?: number;
   streamingPreviewLines?: number;
   maxPreviewRows?: number;
@@ -64,10 +66,53 @@ export class WriteView {
   invalidate(): void {}
 
   render(width: number): readonly string[] {
-    const { model, expanded, config = {} } = this.props;
+    if (this.props.config?.layout === "omp") return this.renderOmp(width);
+    return this.renderLegacy(width);
+  }
+
+  private renderLegacy(width: number): readonly string[] {
+    const { model } = this.props;
     const status = STATUS[model.status];
     const meta: string[] = [];
     if (model.lineCount !== undefined) meta.push(`${model.lineCount} lines`);
+    return new Panel(this.theme, {
+      title: "Write",
+      titleRight: [this.theme.fg(status.tone, status.glyph), ...meta].join(" · "),
+      tone: status.tone,
+      border: "rounded",
+      paddingX: 1,
+      children: this.buildChildren(true),
+    }).render(width);
+  }
+
+  private renderOmp(width: number): readonly string[] {
+    const { model, config = {} } = this.props;
+    const status = STATUS[model.status];
+    const children = this.buildChildren(false);
+    const header: FrameLabelPart[] = [{ text: "Write" }];
+    if (config.showPath !== false && model.path !== undefined) {
+      header.push({ text: model.path, tone: "muted", priority: 5, truncate: "middle" });
+    }
+    if (model.status === "success" && model.lineCount !== undefined) {
+      header.push({ text: `${model.lineCount} lines`, tone: "muted", priority: 3 });
+    }
+
+    return new Panel(this.theme, {
+      title: "",
+      frame: {
+        header,
+        sections: children.length === 0 ? [] : [{ children }],
+        ...(model.status === "success" ? {} : { footer: [{ text: status.glyph, tone: status.tone }] }),
+        borderTone: statusBorderTone(model.status),
+      },
+      border: "rounded",
+      paddingX: 1,
+      children: [],
+    }).render(width);
+  }
+
+  private buildChildren(includePath: boolean): Renderable[] {
+    const { model, expanded, config = {} } = this.props;
     const children: Renderable[] = [];
     const injected = config.highlighter;
     const revision = config.themeRevision?.() ?? '';
@@ -79,7 +124,7 @@ export class WriteView {
       return rows;
     };
 
-    if (config.showPath !== false && model.path !== undefined) {
+    if (includePath && config.showPath !== false && model.path !== undefined) {
       children.push({
         render: (inner: number) => [this.theme.fg("muted", middleTruncate(sanitizeLine(model.path ?? ""), inner))],
       });
@@ -118,16 +163,14 @@ export class WriteView {
         });
       }
     }
-
-    return new Panel(this.theme, {
-      title: "Write",
-      titleRight: [this.theme.fg(status.tone, status.glyph), ...meta].join(" · "),
-      tone: status.tone,
-      border: "rounded",
-      paddingX: 1,
-      children,
-    }).render(width);
+    return children;
   }
+}
+
+function statusBorderTone(status: ToolStatus): Tone {
+  if (status === "error") return "error";
+  if (status === "running" || status === "streaming") return "accent";
+  return "border";
 }
 
 function truncateNotice(theme: UiTheme, notice: string, width: number): string {

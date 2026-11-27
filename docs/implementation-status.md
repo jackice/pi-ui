@@ -151,10 +151,11 @@ pnpm gallery
 | L1-02 frame 标签/宽度预算 | 完成 | `tests/unit/panel-frame.test.ts`；W=0..240、CJK/组合符/空标签/优先级 |
 | L1-03 section 分隔线/footer | 完成 | 同上；空 section 去除、padding 0/1/3、borderless 降级 |
 | L1-04 ToolCard 复用 | 完成 | `tests/unit/tool-card.test.ts` |
-| L1-05 View layout 参数 | 部分 | 仅 `BashView` 支持 `layout: "omp"`；Read/Write/Edit 仍为 legacy，待各自门禁 |
+| L1-05 View layout 参数 | 部分 | `BashView`/`ReadView`/`WriteView` 支持 `layout: "omp"`；Edit 仍为 legacy |
 | L1-06 缓存 harness | 完成 | Panel frame 相同 width/revision 不重复计算；props/theme/invalidate 正确失效 |
 | L1-07 Gallery | 完成 | `pnpm gallery`：Bash omp 与 Panel frame fixture（40/80/120/240） |
 | L2-01/02 Bash omp 视图 | 完成（组件层） | `tests/unit/bash-view.test.ts` 20 用例；高亮失败纯文本回退 |
+| L3-01 Read/Write omp 标题 | 完成（组件层） | `tests/unit/read-view.test.ts`、`write-view.test.ts`；路径仅标题一次、可信/requested 范围、Write final 行数 |
 | G0-Slot / G1-Shared / G2 | pending | 需真实 Pi PTY 探针与独立 Reviewer；未发布 |
 
-命令：`pnpm typecheck`、`pnpm test`（25 文件 / 196 用例）、`pnpm build`、`pnpm gallery` 均通过。
+命令：`pnpm typecheck`、`pnpm test`（25 文件 / 205 用例）、`pnpm build`、`pnpm gallery` 均通过。
