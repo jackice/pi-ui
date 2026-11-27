@@ -159,4 +159,4 @@ pnpm gallery
 | L4-01 Edit omp 单文件标题 | 组件实现（复审问题已修复，待复审） | 单文件路径/统计入顶边；窄宽回退 legacy 保留统计；多文件保留分文件 |
 | G0-Slot / G1-Shared / G2 | pending | 需真实 Pi PTY 探针与独立 Reviewer；未发布 |
 
-命令：`pnpm typecheck`、`pnpm test`（25 文件 / 226 用例）、`pnpm build`、`pnpm gallery` 均通过。G1-Shared 仍需候选 tarball/性能基线与独立复审，未发布。
+0.9.0 已发布到 npm `next`（`latest` 仍为 0.4.2）；隔离安装与真实 Pi 渲染验证通过。命令：`pnpm typecheck`、`pnpm test`（25 文件 / 226 用例）、`pnpm build`、`pnpm gallery` 均通过。G1-Shared 的候选包与安装证据已补，性能基线与独立复审仍 pending。
