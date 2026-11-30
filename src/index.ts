@@ -65,6 +65,18 @@ export {
   type TodoViewProps,
 } from "./views/todo.js";
 export {
+  LspView,
+  type LspDiagnosticSeverity,
+  type LspDiagnosticView,
+  type LspLocationView,
+  type LspServerStatusView,
+  type LspSymbolView,
+  type LspToolStatus,
+  type LspTruncation,
+  type LspViewModel,
+  type LspViewProps,
+} from "./views/lsp.js";
+export {
   ApprovalView,
   type ApprovalChoice,
   type ApprovalKeybindings,

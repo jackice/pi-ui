@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.1
+
+- 新增 `LspView`、`LspViewModel` 与 `@jackice/pi-ui/views/lsp` 子路径导出，用于 Pi LSP 工具结果。
+
+
 ## 0.9.0
 
 - `Panel` 新增可选 `frame`：结构化 header/headerRight/footer 标签（优先级与裁切策略）、named section 分隔线、footer 底边嵌入、`borderTone`；未传 `frame` 时保持旧布局逐行等价。
