@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.3
+
+- 新增 `DebugView`、`DebugViewModel` 与 `@jackice/pi-ui/views/debug` 子路径导出，用于 Pi DAP 工具的会话、断点、线程、调用栈、作用域、变量与输出结果展示。
+
 ## 0.9.1
 
 - 新增 `LspView`、`LspViewModel` 与 `@jackice/pi-ui/views/lsp` 子路径导出，用于 Pi LSP 工具结果。

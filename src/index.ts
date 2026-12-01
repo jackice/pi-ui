@@ -77,6 +77,23 @@ export {
   type LspViewProps,
 } from "./views/lsp.js";
 export {
+  DEBUG_VIEW_API_VERSION,
+  DebugView,
+  type DebugBreakpointView,
+  type DebugLocationView,
+  type DebugMessageView,
+  type DebugOutputView,
+  type DebugScopeView,
+  type DebugSessionView,
+  type DebugStackFrameView,
+  type DebugThreadView,
+  type DebugToolStatus,
+  type DebugTruncation,
+  type DebugVariableView,
+  type DebugViewModel,
+  type DebugViewProps,
+} from "./views/debug.js";
+export {
   ApprovalView,
   type ApprovalChoice,
   type ApprovalKeybindings,
