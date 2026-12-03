@@ -262,3 +262,24 @@ describe("AskView", () => {
     expect(frame).not.toMatch(/[\x1b\x9d\u202e]|hidden/);
   });
 });
+
+describe("AskView theme contract", () => {
+  it("A14/ui-theme uses semantic tones and re-renders after setTheme", () => {
+    const seen: Tone[] = [];
+    const tagged: UiTheme = {
+      fg: (tone, value) => { seen.push(tone); return `{${tone}}${value}`; },
+      bold: (value) => value,
+    };
+    const view = new AskView(tagged, model({
+      rows: [question, { ...sqlite, selected: true }, postgres, other, action("Submit")],
+    }));
+    const themed = view.render(80).join("\n");
+    expect(themed).toContain("{accent}");
+    expect(themed).toContain("{muted}");
+    expect(seen).not.toContain("added");
+    view.setTheme(plainTheme());
+    const plain = view.render(80).join("\n");
+    expect(plain).not.toContain("{accent}");
+    expect(plain).toContain("SQLite");
+  });
+});
