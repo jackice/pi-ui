@@ -2,7 +2,7 @@
 
 A terminal UI library for Pi extensions. It provides theme adapters, ANSI-aware layout, and components for panels, status lines, code diffs, trees, session tasks, and approval prompts.
 
-- Verified with Pi `1.6.0` and `@earendil-works/pi-tui` `1.6.0`. Requires Node `>=22`.
+- Verified with Pi `1.7.0`. The host comparison fixture pins `@earendil-works/pi-tui` `1.7.0`. Requires Node `>=22`.
 - This preview includes UI components only. It does not register tools, persist tasks, access the workspace, retain an `AgentSession`, or authorize commands.
 
 ## Installation
@@ -97,7 +97,7 @@ Update components with `setProps` or `setTheme` and invalidate them with `invali
 
 ## Compatibility and limitations
 
-- Compatibility has been verified only against Pi `1.6.0`.
+- Compatibility has been verified against Pi `1.7.0` on macOS and Linux.
 - `EditView` consumes Hashline `details` version 1. Install [`@jackice/hashline@0.1.2`](https://github.com/jackice/hashline#use-as-a-pi-extension) to use it; Hashline `0.1.1` does not provide these details.
 - Fall back to the original text renderer when `adaptHashlineDetails` returns `undefined` for older or unsupported results.
 - `TodoView` only renders task data. Install [`@jackice/pi-session-todo@0.1.1`](https://github.com/jackice/pi-session-todo#installation) for the `session_todo` tool, persistence, `/session-todo` command, and HUD.
