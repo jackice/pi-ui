@@ -1,8 +1,22 @@
 # Changelog
 
+## 0.10.0
+
+- Add live `AskView` and bounded `AskResultView` components.
+- Remove the Pi TUI peer dependency; host compatibility checks run in a separate fixture.
+
 ## 0.9.3
 
+- 新增纯函数 `layoutTailViewport` 与 `tailSource`：渐进增长、单调不减、容量含摘要行的尾部视口，以及不超过 1 MiB/20,000 行的真实逻辑尾部与安全降级。
+- `CodeBlock` 新增可选 `stableViewport`/`minLineDigits`/`highlightSource`：折叠尾部按视觉行预算渲染，摘要计入预算，极窄宽度优先保留正文；未启用时输出保持不变。
+- `OutputBlock` 新增可选 `stableViewport`：折叠尾部按视觉行容量稳定输出，摘要计入预算并保留最新行；`BashView` 新增可选 `stableStreamingViewport`、`streamingViewportRows`、`viewport` 与 `viewportDraft()`，缺省不改变既有布局。
+- `WriteView` 新增可选 `stableStreamingViewport`、`streamingViewportRows`、`viewport` 与 `viewportDraft()`：非终态按同宽已提交高度锁定卡片，完成后一次切换 Head；缺省不改变既有消费者。
+- `WriteView.setProps` 仅在内容、路径、语言或主题 revision 变化时清空高亮缓存。
 - 新增 `DebugView`、`DebugViewModel` 与 `@jackice/pi-ui/views/debug` 子路径导出，用于 Pi DAP 工具的会话、断点、线程、调用栈、作用域、变量与输出结果展示。
+
+## 0.9.2
+
+- 移除对 Pi TUI 的运行时依赖及可选 peer。ApprovalView 保留 Page Up/Down 和宿主自定义按键行为。
 
 ## 0.9.1
 

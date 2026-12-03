@@ -1,4 +1,4 @@
-import { stripTerminalSequences } from "@earendil-works/pi-tui";
+import { Key, matchesKey, stripTerminalSequences } from "@earendil-works/pi-tui";
 import { describe, expect, it } from "vitest";
 
 import { displayWidth } from "../../src/core/ansi.ts";
@@ -72,6 +72,29 @@ describe("ApprovalView", () => {
 
     view.handleInput("PAGEDOWN", keybindings);
     expect(text(view.render(50))).not.toBe(second);
+  });
+
+  it("matches Pi TUI page keys across legacy and Kitty encodings", () => {
+    const command = Array.from({ length: 40 }, (_, index) => `line ${index + 1}`).join("\n");
+    const customBindings = { matches: () => false };
+    for (const { key, digit, code } of [
+      { key: Key.pageUp, digit: 5, code: 57421 },
+      { key: Key.pageDown, digit: 6, code: 57422 },
+    ]) {
+      const inputs = [`\x1b[${digit}~`, `\x1b[[${digit}~`, `\x1b[${code}u`];
+      for (const modifier of [1, 2, 3, 5, 65, 129, 193]) {
+        for (const event of ["", ":1", ":2", ":3"]) {
+          inputs.push(`\x1b[${digit};${modifier}${event}~`, `\x1b[${code};${modifier}${event}u`);
+        }
+      }
+      for (const data of inputs) {
+        const view = new ApprovalView(plainTheme(), { request: { ...request, command }, maxCommandLines: 4 });
+        if (digit === 5) view.handleInput("\x1b[6~", customBindings);
+        const before = text(view.render(50));
+        view.handleInput(data, customBindings);
+        expect(text(view.render(50)) !== before, JSON.stringify(data)).toBe(matchesKey(data, key));
+      }
+    }
   });
 
   it("keeps the command visible for non-finite maxCommandLines", () => {

@@ -1,5 +1,3 @@
-import { Key, matchesKey } from "@earendil-works/pi-tui";
-
 import { sanitizeText, truncate, wrap } from "../core/ansi.js";
 import type { Renderable } from "../core/layout.js";
 import type { Tone, UiTheme } from "../core/theme.js";
@@ -29,6 +27,18 @@ export interface ApprovalKeybindings {
 }
 
 const DEFAULT_COMMAND_LINES = 8;
+
+function matchesPageKey(data: string, key: 5 | 6): boolean {
+  if (data === `\x1b[[${key}~`) return true;
+  const legacy = /^\x1b\[(0*[56])(?:;(\d+))?(?::\d+)?~$/.exec(data);
+  const kitty = /^\x1b\[(0*5742[12])(?::\d*)?(?::\d+)?(?:;(\d+))?(?::\d+)?u$/.exec(data);
+  const match = legacy ?? kitty;
+  if (!match) return false;
+  const code = Number(match[1]);
+  const modifier = Number(match[2] ?? 1) - 1;
+  // Kitty's Caps Lock and Num Lock flags do not modify Page Up/Down.
+  return (modifier & ~(64 | 128)) === 0 && code === (legacy ? key : 57416 + key);
+}
 
 export class ApprovalView implements Renderable {
   private props: ApprovalViewProps;
@@ -73,12 +83,12 @@ export class ApprovalView implements Renderable {
     }
     if (keybindings.matches(data, "tui.select.confirm")) return this.selected;
     if (keybindings.matches(data, "tui.select.cancel")) return "deny";
-    if (matchesKey(data, Key.pageUp) || keybindings.matches(data, "tui.select.pageUp")) {
+    if (matchesPageKey(data, 5) || keybindings.matches(data, "tui.select.pageUp")) {
       this.scroll = Math.max(0, this.scroll - this.visibleCommandLines());
       this.invalidate();
       return undefined;
     }
-    if (matchesKey(data, Key.pageDown) || keybindings.matches(data, "tui.select.pageDown")) {
+    if (matchesPageKey(data, 6) || keybindings.matches(data, "tui.select.pageDown")) {
       this.scroll += this.visibleCommandLines();
       this.invalidate();
       return undefined;

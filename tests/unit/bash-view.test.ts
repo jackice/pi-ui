@@ -325,3 +325,85 @@ describe("BashView omp guardrails", () => {
     for (const line of text.split("\n")) expect(displayWidth(line)).toBeLessThanOrEqual(60);
   });
 });
+
+describe("BashView stable output viewport", () => {
+  const stable = { layout: "omp" as const, stableStreamingViewport: true, streamingViewportRows: 12, outputRows: 12 };
+
+  function runningModel(output: string): BashViewModel {
+    return { status: "running", command: "run", output };
+  }
+
+  it("keeps the output viewport monotonic and freezes at capacity", () => {
+    const height = { value: 0 };
+    const viewport = { previousHeight: () => height.value };
+    const lines = Array.from({ length: 30 }, (_, index) => `row ${index + 1}`);
+    const heights: number[] = [];
+    for (let count = 1; count <= lines.length; count++) {
+      const view = new BashView(plainTheme(), {
+        model: runningModel(lines.slice(0, count).join("\n")),
+        expanded: false,
+        config: { ...stable, viewport },
+      });
+      view.render(60);
+      const draft = view.viewportDraft();
+      if (draft !== undefined) height.value = draft.height;
+      heights.push(height.value);
+    }
+    for (let index = 1; index < heights.length; index++) {
+      expect(heights[index]).toBeGreaterThanOrEqual(heights[index - 1]!);
+    }
+    expect(heights.slice(11)).toEqual(Array(19).fill(12));
+
+    const text = new BashView(plainTheme(), {
+      model: runningModel(lines.join("\n")),
+      expanded: false,
+      config: { ...stable, viewport: { previousHeight: () => 12 } },
+    }).render(60).join("\n");
+    expect(text).toContain("Output");
+    expect(text).toContain("row 30");
+    expect(text).toContain("earlier output hidden");
+    expect(text).not.toMatch(/row 1\b/);
+  });
+
+  it("keeps four-digit-free output rows and ANSI colour", () => {
+    const text = new BashView(plainTheme(), {
+      model: runningModel("\u001b[31mred line\u001b[0m\nplain"),
+      expanded: false,
+      config: { ...stable, viewport: { previousHeight: () => 0 } },
+    }).render(60).join("\n");
+    expect(text).toContain("\u001b[31mred line");
+    expect(text).toContain("plain");
+  });
+
+  it("switches to the existing compact tail on final success and leaves expand alone", () => {
+    const height = { value: 12 };
+    const viewport = { previousHeight: () => height.value };
+    const view = new BashView(plainTheme(), {
+      model: { status: "success", command: "run", output: Array.from({ length: 30 }, (_, index) => `row ${index + 1}`).join("\n") },
+      expanded: false,
+      config: { ...stable, viewport },
+    });
+    const text = view.render(60).join("\n");
+    expect(view.viewportDraft()).toBeUndefined();
+    expect(text).toContain("more rows");
+    expect(text).toContain("row 30");
+
+    const expanded = new BashView(plainTheme(), {
+      model: runningModel(Array.from({ length: 30 }, (_, index) => `row ${index + 1}`).join("\n")),
+      expanded: true,
+      config: { ...stable, viewport },
+    });
+    expect(expanded.render(60).join("\n")).toContain("row 1");
+    expect(expanded.viewportDraft()).toBeUndefined();
+  });
+
+  it("moves the omission hint into the footer when capacity is one", () => {
+    const rows = new BashView(plainTheme(), {
+      model: runningModel("one\ntwo\nthree"),
+      expanded: false,
+      config: { ...stable, outputRows: 1, viewport: { previousHeight: () => 0 } },
+    }).render(60);
+    expect(rows.join("\n")).toContain("three");
+    expect(rows.at(-1)).toContain("earlier output hidden");
+  });
+});

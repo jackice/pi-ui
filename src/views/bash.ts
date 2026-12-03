@@ -1,6 +1,7 @@
-import { middleTruncate, sanitizeLine, truncate, wrap } from "../core/ansi.js";
+import { displayWidth, middleTruncate, sanitizeLine, truncate, wrap } from "../core/ansi.js";
 import { CodeBlock, type Highlight } from "../components/code-block.js";
 import { OutputBlock } from "../components/output-block.js";
+import type { ViewportSource } from "../core/viewport.js";
 import { Panel, type FrameLabelPart, type FrameSection } from "../components/panel.js";
 import { UI_MAX_BYTES, UI_MAX_LINES, clampUtf8, utf8Bytes } from "../core/limits.js";
 import type { Renderable } from "../core/layout.js";
@@ -41,6 +42,12 @@ export interface BashViewConfig {
   showFullOutputPath?: boolean;
   showDuration?: boolean;
   showCwd?: boolean;
+  /** 仅 omp 生效；缺省 false 保持既有消费者行为。 */
+  stableStreamingViewport?: boolean;
+  /** 包含摘要行的视觉行容量；缺省 12。 */
+  streamingViewportRows?: number;
+  /** 提供时启用活跃视口状态读取。 */
+  viewport?: ViewportSource;
 }
 
 export interface BashViewProps {
@@ -72,6 +79,10 @@ function section(theme: UiTheme, title: string, block: Renderable): Renderable {
 export class BashView {
   private props: BashViewProps;
   private theme: UiTheme;
+  private draft: { width: number; height: number } | undefined;
+  private outputBlock: OutputBlock | undefined;
+  private stableActive = false;
+  private footerSummary: string | undefined;
 
   constructor(theme: UiTheme, props: BashViewProps) {
     this.theme = theme;
@@ -90,9 +101,23 @@ export class BashView {
     // 无内部缓存；宿主重绘时直接重新组合子组件。
   }
 
+  /** 最近一次成功渲染的稳定输出视口候选；由外部 wrapper 决定是否提交。 */
+  viewportDraft(): { width: number; height: number } | undefined {
+    return this.draft;
+  }
+
   render(width: number): readonly string[] {
-    if (this.props.config?.layout === "omp") return this.renderOmp(width);
-    return this.renderLegacy(width);
+    this.draft = undefined;
+    this.outputBlock = undefined;
+    this.stableActive = false;
+    this.footerSummary = undefined;
+    const rows = this.props.config?.layout === "omp" ? this.renderOmp(width) : this.renderLegacy(width);
+    const block = this.renderedOutput();
+    if (this.stableActive && block !== undefined) {
+      const layout = block.viewportLayout();
+      if (layout !== undefined) this.draft = { width, height: layout.height };
+    }
+    return rows;
   }
 
   private renderLegacy(width: number): readonly string[] {
@@ -161,6 +186,10 @@ export class BashView {
     }).render(width);
   }
 
+  private renderedOutput(): OutputBlock | undefined {
+    return this.outputBlock;
+  }
+
   private renderOmp(width: number): readonly string[] {
     const { model, expanded, config = {}, showCommand = true } = this.props;
     if (width <= 0) return [];
@@ -170,6 +199,13 @@ export class BashView {
       const source = sanitizeLine(model.output.length > 0 ? model.output : "bash error").split("\n");
       return source.slice(0, 4).map((line, index) => truncate(`${index === 0 ? `${status.glyph} ` : "  "}${line}`, width));
     }
+    const capacity = Math.max(1, Math.min(config.streamingViewportRows ?? 12, config.outputRows ?? 12));
+    const stableActive = config.stableStreamingViewport === true
+      && config.viewport !== undefined
+      && !expanded
+      && model.status !== "success"
+      && model.status !== "error";
+    this.stableActive = stableActive;
     const sections: FrameSection[] = [];
     const commandChildren: Renderable[] = [];
 
@@ -209,11 +245,23 @@ export class BashView {
     if (model.output.length > 0 || notices.length > 0 || showPath) {
       const outputChildren: Renderable[] = [];
       if (model.output.length > 0) {
-        outputChildren.push(new OutputBlock(this.theme, {
+        const output = new OutputBlock(this.theme, {
           rows: [model.output],
           ansi: config.ansi !== false,
-          preview: { direction: "tail", maxVisualRows: config.outputRows ?? 12, expanded },
-        }));
+          preview: {
+            direction: "tail",
+            maxVisualRows: config.outputRows ?? 12,
+            expanded,
+            ...(stableActive
+              ? { stableViewport: { capacity, previousHeight: config.viewport?.previousHeight(width) ?? 0 } }
+              : {}),
+          },
+        });
+        if (stableActive) {
+          this.outputBlock = output;
+          this.footerSummary = capacity === 1 ? footerSummaryFor(model.output, width) : undefined;
+        }
+        outputChildren.push(output);
       }
       if (notices.length > 0 || showPath) {
         outputChildren.push({
@@ -234,6 +282,9 @@ export class BashView {
     if (config.showDuration !== false && model.durationMs !== undefined) {
       footer.push({ text: formatDuration(model.durationMs), tone: "muted" });
     }
+    if (this.footerSummary !== undefined) {
+      footer.push({ text: this.footerSummary, tone: "muted", priority: 1 });
+    }
 
     return new Panel(this.theme, {
       title: "",
@@ -248,6 +299,13 @@ export class BashView {
       children: [],
     }).render(width);
   }
+}
+
+function footerSummaryFor(output: string, width: number): string | undefined {
+  const available = Math.max(1, width - 4);
+  const last = output.split("\n").at(-1) ?? "";
+  if (output.includes("\n") || displayWidth(sanitizeLine(last)) > available) return "… earlier output hidden";
+  return undefined;
 }
 
 function borderToneFor(status: ToolStatus): Tone {

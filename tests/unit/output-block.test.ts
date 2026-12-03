@@ -1,3 +1,4 @@
+import { UI_MAX_BYTES } from "../../src/core/limits.ts";
 import { describe, expect, it } from "vitest";
 
 import { displayWidth } from "../../src/core/ansi.ts";
@@ -102,5 +103,63 @@ describe("OutputBlock", () => {
 
   it("returns no rows for zero width", () => {
     expect(new OutputBlock(plainTheme(), { rows: ["x"], ansi: false, preview: preview("head") }).render(0)).toEqual([]);
+  });
+});
+
+describe("OutputBlock stable tail viewport", () => {
+  const rows = (count: number) => [Array.from({ length: count }, (_, index) => `row ${index + 1}`).join("\n")];
+  const preview = (capacity: number, previousHeight: number) => ({
+    direction: "tail" as const,
+    maxVisualRows: capacity,
+    expanded: false,
+    stableViewport: { capacity, previousHeight },
+  });
+
+  it("grows without prefill and freezes at capacity with the newest row", () => {
+    const small = new OutputBlock(plainTheme(), { rows: rows(3), ansi: false, preview: preview(6, 0) });
+    expect(small.render(40)).toHaveLength(3);
+    expect(small.viewportLayout()).toEqual({ width: 40, height: 3, hidden: false });
+
+    const full = new OutputBlock(plainTheme(), { rows: rows(20), ansi: false, preview: preview(6, 3) });
+    const output = full.render(40);
+    expect(output).toHaveLength(6);
+    expect(output[0]).toContain("earlier output hidden");
+    expect(output.at(-1)).toContain("row 20");
+    expect(full.viewportLayout()?.height).toBe(6);
+  });
+
+  it("keeps padding above the tail and preserves committed height when output shrinks", () => {
+    const kept = new OutputBlock(plainTheme(), { rows: rows(2), ansi: false, preview: preview(12, 8) });
+    expect(kept.render(40)).toHaveLength(8);
+    expect(kept.render(40).at(-1)).toContain("row 2");
+    expect(kept.viewportLayout()?.height).toBe(8);
+  });
+
+  it("keeps safe SGR colour and reports safety limits inside the budget", () => {
+    const colored = new OutputBlock(plainTheme(), {
+      rows: ["\u001b[31mred\u001b[0m\n\u001b[32mgreen\u001b[0m"],
+      ansi: true,
+      preview: preview(4, 0),
+    });
+    expect(colored.render(40).join("\n")).toContain("\u001b[31m");
+
+    const huge = new OutputBlock(plainTheme(), {
+      rows: ["x".repeat(2 * UI_MAX_BYTES)],
+      ansi: false,
+      preview: preview(4, 0),
+    });
+    const output = huge.render(40);
+    expect(output[0]).toContain("UI safety limit");
+    expect(output).toHaveLength(4);
+  });
+
+  it("leaves the legacy path untouched when no stable viewport is requested", () => {
+    const legacy = new OutputBlock(plainTheme(), {
+      rows: rows(20),
+      ansi: false,
+      preview: { direction: "tail", maxVisualRows: 6, expanded: false },
+    });
+    expect(legacy.viewportLayout()).toBeUndefined();
+    expect(legacy.render(40).join("\n")).toContain("more rows");
   });
 });

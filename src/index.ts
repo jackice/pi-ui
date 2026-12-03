@@ -19,7 +19,8 @@ export {
   type PanelProps,
 } from "./components/panel.js";
 export { ToolCard, type ToolCardProps, type ToolCardSection, type ToolStatus } from "./components/tool-card.js";
-export { CodeBlock, type CodeBlockProps, type PreviewPolicy, type SourceLine } from "./components/code-block.js";
+export { CodeBlock, type CodeBlockLayout, type CodeBlockProps, type PreviewPolicy, type SourceLine, type StableViewportPolicy } from "./components/code-block.js";
+export type { ViewportSource } from "./core/viewport.js";
 export { OutputBlock, type OutputBlockProps, type OutputPreviewPolicy } from "./components/output-block.js";
 export { StatusLine, type StatusLineProps } from "./components/status-line.js";
 export {
@@ -54,7 +55,7 @@ export type {
 } from "./diff/types.js";
 export { EditView, type EditViewProps } from "./views/edit.js";
 export { BashView, type BashViewModel, type BashTruncation, type BashViewProps } from "./views/bash.js";
-export { WriteView, type WriteViewModel, type WriteViewConfig, type WriteViewProps } from "./views/write.js";
+export { WriteView, type WriteViewModel, type WriteViewConfig, type WriteViewProps, type WriteViewportSource } from "./views/write.js";
 export { ReadView, type ReadContentKind, type ReadLine, type ReadTruncation, type ReadViewModel, type ReadViewConfig, type ReadViewProps } from "./views/read.js";
 export {
   TodoView,
@@ -101,3 +102,5 @@ export {
   type ApprovalRisk,
   type ApprovalViewProps,
 } from "./views/approval.js";
+export { AskView, type AskViewModel, type AskDisplayRow } from "./views/ask.js";
+export { AskResultView, type AskResultViewModel } from "./views/ask-result.js";

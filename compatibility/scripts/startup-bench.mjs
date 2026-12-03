@@ -3,7 +3,7 @@ import { pathToFileURL } from "node:url";
 
 const cwd = process.cwd();
 const uiUrl = pathToFileURL(`${cwd}/dist/index.js`).href;
-const baseUrl = pathToFileURL(`${cwd}/node_modules/@earendil-works/pi-tui/dist/index.js`).href;
+const baseUrl = import.meta.resolve("@earendil-works/pi-tui");
 
 function measure(importStatement, runs) {
   const samples = [];

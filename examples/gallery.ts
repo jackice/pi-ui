@@ -227,6 +227,23 @@ function gallery(width: number): void {
   });
   show("Write omp fixture", writeOmp.render(width), width);
 
+  const writeStable = new WriteView(theme, {
+    model: {
+      status: 'streaming',
+      path: 'src/long.ts',
+      content: Array.from({ length: 30 }, (_, index) => `line ${index + 1}`).join('\n'),
+      argsComplete: false,
+    },
+    expanded: false,
+    config: {
+      layout: 'omp',
+      stableStreamingViewport: true,
+      streamingViewportRows: 12,
+      viewport: { previousHeight: () => 14 },
+    },
+  });
+  show("Write stable streaming fixture", writeStable.render(width), width);
+
   const readOmp = new ReadView(theme, {
     model: { status: 'success', path: 'src/index.ts', source: 'native', contentKind: 'code', requestedOffset: 21, requestedLimit: 4, lines: [
       { text: 'export function render() {', number: 21 },

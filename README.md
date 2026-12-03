@@ -13,7 +13,7 @@ pnpm add @jackice/pi-ui@next
 
 Use the `next` dist-tag to opt in to preview releases.
 
-`@earendil-works/pi-tui` is a peer dependency. The library uses the host's copy rather than bundling another Pi runtime.
+The published library does not depend on Pi or `@earendil-works/pi-tui`. Host compatibility tests use a separate fixture: `pnpm --dir compatibility install --frozen-lockfile`, then `pnpm test:compat`.
 
 ## Usage
 
@@ -79,6 +79,8 @@ export default function (pi: ExtensionAPI) {
 | `TreeList` | Generic tree with connector lines, collapsible branches, an ASCII fallback, and a row limit. |
 | `TodoView` | Phase progress, active task highlighting, completed and abandoned markers, collapsed future phases, and hidden task counts. |
 | `ApprovalView` | Displays the command, working directory, reason, and risk. Supports scrolling, an arming hint, and Allow once or Deny choices. |
+| `AskView` | Live question layout, focus and cursor indicators, and a scrollable viewport. The caller owns input, answers, and submission. |
+| `AskResultView` | Compact or expanded question results with bounded previews for answers, notes, and terminal outcomes. |
 | `joinSides` / `rule` / `fitLine` | Layout primitives. |
 
 Tool UI component contract and gates: [docs/tool-ui-contract.md](docs/tool-ui-contract.md).

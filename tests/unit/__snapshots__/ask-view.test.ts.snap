@@ -1,0 +1,161 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`AskView > A14/ui-state: discuss editor 1`] = `
+"╭─ Ask ─────────────────────────────────────────────────────────────── Discuss ╮
+│                                                                              │
+│   Which database should we use?                                              │
+│   Discuss                                                                    │
+│ > Can▏ we keep both?                                                         │
+│   Done                                                                       │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰ Ctrl+Enter save · Esc discard · Tab Done · Enter newline ────────────────────╯"
+`;
+
+exports[`AskView > A14/ui-state: discuss ready 1`] = `
+"╭─ Ask ─────────────────────────────────────────────────────────────── Discuss ╮
+│                                                                              │
+│   Which database should we use?                                              │
+│   Discuss                                                                    │
+│   Can we keep both?                                                          │
+│ > Send Discuss                                                               │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰ Enter send · Esc discard ────────────────────────────────────────────────────╯"
+`;
+
+exports[`AskView > A14/ui-state: error 1`] = `
+"╭─ Ask ─────────────────────────────────────────────────────────────────── 1/1 ╮
+│                                                                              │
+│   Which database should we use?                                              │
+│   ( ) SQLite (Recommended)                                                   │
+│       Lightweight; local storage                                             │
+│   ( ) PostgreSQL                                                             │
+│   ( ) Other (custom)                                                         │
+│ > Submit                                                                     │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ Error: Choose at least one option.                                           │
+╰ Enter confirm · Esc cancel · ↑↓ move · Space select · Tab focus · ? discuss ─╯"
+`;
+
+exports[`AskView > A14/ui-state: initial single 1`] = `
+"╭─ Ask ─────────────────────────────────────────────────────────────────── 1/1 ╮
+│                                                                              │
+│   Which database should we use?                                              │
+│ > ( ) SQLite (Recommended)                                                   │
+│       Lightweight; local storage                                             │
+│   ( ) PostgreSQL                                                             │
+│   ( ) Other (custom)                                                         │
+│   Submit                                                                     │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰ Enter confirm · Esc cancel · ↑↓ move · Space select · Tab focus · ? discuss ─╯"
+`;
+
+exports[`AskView > A14/ui-state: multi 1`] = `
+"╭─ Ask ────────────────────────────────────────────────────── 1/3 · 2 selected ╮
+│ [Database✓]  Tests  Config✓  Review                                          │
+│   Which database should we use?                                              │
+│ > [x] SQLite (Recommended)                                                   │
+│       Lightweight; local storage                                             │
+│   [ ] PostgreSQL                                                             │
+│   [x] Other (custom)                                                         │
+│   Next                                                                       │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰ Enter confirm · Esc cancel · ↑↓ move · Space select · Tab focus · ? discuss ─╯"
+`;
+
+exports[`AskView > A14/ui-state: note 1`] = `
+"╭─ Ask ─────────────────────────────────────────────────────────────────── 1/1 ╮
+│                                                                              │
+│   Which database should we use?                                              │
+│   Note · SQLite                                                              │
+│ > Nee▏ds WAL                                                                 │
+│   Done                                                                       │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰ Enter save · Esc discard · Clear to delete ──────────────────────────────────╯"
+`;
+
+exports[`AskView > A14/ui-state: other 1`] = `
+"╭─ Ask ─────────────────────────────────────────────────────────────────── 1/1 ╮
+│                                                                              │
+│   Which database should we use?                                              │
+│   Other · custom answer                                                      │
+│ > Cus▏tom option                                                             │
+│   Done                                                                       │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰ Ctrl+Enter save · Esc discard · Tab Done · Enter newline ────────────────────╯"
+`;
+
+exports[`AskView > A14/ui-state: review 1`] = `
+"╭─ Ask ──────────────────────────────────────────────────────────────── Review ╮
+│ Database✓  Tests  Config✓  [Review]                                          │
+│   Which database should we use?                                              │
+│   SQLite                                                                     │
+│   Note · SQLite: Needs WAL                                                   │
+│ > Which tests?                                                               │
+│   Unanswered                                                                 │
+│   Which config?                                                              │
+│   Other: preserve old data                                                   │
+│   Submit                                                                     │
+│                                                                              │
+│                                                                              │
+╰ Enter edit · Esc cancel · ←→ question · Tab focus · ? discuss ───────────────╯"
+`;
+
+exports[`AskView > A14/ui-state: selected single 1`] = `
+"╭─ Ask ─────────────────────────────────────────────────────────────────── 1/1 ╮
+│                                                                              │
+│   Which database should we use?                                              │
+│ > (x) SQLite (Recommended) [Note]                                            │
+│       Lightweight; local storage                                             │
+│   ( ) PostgreSQL                                                             │
+│   ( ) Other (custom)                                                         │
+│   Submit                                                                     │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰ Enter confirm · Esc cancel · Space select · n note · ? discuss ──────────────╯"
+`;
+
+exports[`AskView > A14/ui-state: text 1`] = `
+"╭─ Ask ─────────────────────────────────────────────────────────────────── 1/1 ╮
+│                                                                              │
+│   What should we preserve?                                                   │
+│   Text                                                                       │
+│ > 兼容👨‍👩‍👧‍👦▏旧数据                                                              │
+│   é                                                                          │
+│   Done                                                                       │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰ Ctrl+Enter save · Esc discard · Tab Done · Enter newline ────────────────────╯"
+`;

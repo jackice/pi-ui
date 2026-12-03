@@ -2,11 +2,26 @@ import { normalizeWidth, truncate, wrap } from "../core/ansi.js";
 import { UI_MAX_BYTES, UI_MAX_LINES, clampChars, clampUtf8, takeLines, utf8Bytes } from "../core/limits.js";
 import type { UiTheme } from "../core/theme.js";
 import { sanitizeSgr } from "../core/safe-sgr.js";
+import { layoutTailViewport } from "../core/viewport.js";
+
+export interface OutputStableViewport {
+  /** 包含摘要行的视觉行容量。 */
+  capacity: number;
+  /** 同宽、同 epoch 上一帧已提交的高度。 */
+  previousHeight: number;
+}
 
 export interface OutputPreviewPolicy {
   direction: "head" | "tail";
   maxVisualRows: number;
   expanded: boolean;
+  stableViewport?: OutputStableViewport;
+}
+
+export interface OutputBlockLayout {
+  width: number;
+  height: number;
+  hidden: boolean;
 }
 
 export interface OutputBlockProps {
@@ -19,6 +34,7 @@ export interface OutputBlockProps {
 export class OutputBlock {
   private props: OutputBlockProps;
   private theme: UiTheme;
+  private layout: OutputBlockLayout | undefined;
 
   constructor(theme: UiTheme, props: OutputBlockProps) {
     this.theme = theme;
@@ -33,7 +49,13 @@ export class OutputBlock {
     this.theme = theme;
   }
 
+  /** 最近一次渲染产生的稳定视口布局；未启用或渲染失败时为 undefined。 */
+  viewportLayout(): OutputBlockLayout | undefined {
+    return this.layout;
+  }
+
   render(width: number): readonly string[] {
+    this.layout = undefined;
     const limit = normalizeWidth(width);
     if (limit === 0) return [];
     let safety = false;
@@ -81,6 +103,26 @@ export class OutputBlock {
       if (safety && rows.length >= UI_MAX_LINES) break;
     }
     if (rows.length === 0) return [];
+    const stable = this.props.preview.stableViewport;
+    if (stable !== undefined && this.props.preview.direction === "tail" && !this.props.preview.expanded) {
+      const capacity = Math.max(1, Math.min(UI_MAX_LINES, Math.floor(stable.capacity)));
+      const hidden = rows.length > capacity || safety;
+      const summaryText = safety
+        ? "UI safety limit — available result not fully shown"
+        : "… earlier output hidden";
+      const summary = hidden && capacity >= 2
+        ? truncate(this.theme.fg("muted", summaryText), limit)
+        : undefined;
+      const layout = layoutTailViewport({
+        rows: rows.slice(Math.max(0, rows.length - capacity)),
+        capacity,
+        previousHeight: stable.previousHeight,
+        omittedBefore: hidden,
+        ...(summary === undefined ? {} : { summary }),
+      });
+      this.layout = { width: limit, height: layout.height, hidden: layout.hidden };
+      return layout.rows;
+    }
     const shown = this.props.preview.expanded
       ? rows
       : this.props.preview.direction === "head"
