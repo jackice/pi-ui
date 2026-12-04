@@ -39,6 +39,7 @@ const CHROME_ROWS = 4;
 const MAX_CONTENT_ROWS = 16;
 const FRAME_WIDTH = 64;
 const FRAME_MIN_ROWS = 6;
+const CURSOR_MARKER = "\u001B_pi:c\u0007";
 const CARET = "▏";
 const GRAPHEMES = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 const EMPTY: readonly string[] = [];
@@ -348,7 +349,7 @@ function paintFrame(layout: Layout, vm: AskViewModel, theme: UiTheme, viewport: 
     }
     let text = line.text;
     if (line.draft !== undefined && caret?.line === i) {
-      text = theme.fg("text", line.draft.slice(0, caret.index)) + theme.fg("accent", CARET)
+      text = theme.fg("text", line.draft.slice(0, caret.index)) + theme.fg("accent", CURSOR_MARKER + CARET)
         + theme.fg("text", line.draft.slice(caret.index));
     }
     body.push(prefix + text);

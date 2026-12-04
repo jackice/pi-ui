@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.1
+
+- Emit the Pi cursor marker while editing Ask text so the host places the hardware cursor at the caret; fixes macOS IME candidate positioning.
+
 ## 0.10.0
 
 - Add live `AskView` and bounded `AskResultView` components.

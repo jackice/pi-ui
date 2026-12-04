@@ -77,8 +77,10 @@ const fixture: Record<string, Partial<AskViewModel>> = {
   },
 };
 
+const CURSOR = "\u001b_pi:c\u0007";
+
 function text(lines: readonly string[]): string {
-  return lines.map((line) => line.trimEnd()).join("\n");
+  return lines.map((line) => line.replaceAll(CURSOR, "").trimEnd()).join("\n");
 }
 
 function requireFit(lines: readonly string[], width: number): void {
@@ -107,6 +109,11 @@ describe("AskView", () => {
       }
     },
   );
+
+  it("positions the host cursor for IME when the draft is edited", () => {
+    const view = new AskView(plainTheme(), model({ rows: [question, editor("abcdef"), action("Done")], cursor: editCursor }));
+    expect(view.render(60).join("\n")).toContain(CURSOR + "▏");
+  });
 
   it("A14/ui-layout: degrades safely at 0/1/2 columns or 20×8 and restores the draft and focus", () => {
     const vm = model({ ...fixture.text, viewportRows: AskView.contentRows(40, 6) });
