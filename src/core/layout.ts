@@ -37,6 +37,73 @@ export const BORDERS: Readonly<Record<Exclude<BorderStyle, "none">, BorderChars>
 
 export { normalizeWidth };
 
+export const RENDER_WIDTH_CAP = 65_535;
+
+export interface HorizontalGeometry {
+  readonly outerWidth: number;
+  readonly left: number;
+  readonly right: number;
+  readonly innerWidth: number;
+}
+
+const ZERO_GEOMETRY: HorizontalGeometry = { outerWidth: 0, left: 0, right: 0, innerWidth: 0 };
+
+export function resolveHorizontalGeometry(width: number, inset: number): HorizontalGeometry {
+  if (!Number.isFinite(width) || width <= 0) return ZERO_GEOMETRY;
+  const outerWidth = Math.floor(width);
+  if (outerWidth === 0 || outerWidth > Number.MAX_SAFE_INTEGER) return ZERO_GEOMETRY;
+  const left = Math.min(normalizeWidth(inset), Math.floor((outerWidth - 1) / 2));
+  return { outerWidth, left, right: outerWidth - left - 1, innerWidth: outerWidth - 2 * left };
+}
+
+interface InsetCache {
+  readonly width: number;
+  readonly horizontal: number;
+  readonly lines: readonly string[];
+  readonly rows: readonly string[];
+}
+
+export class Inset implements Renderable {
+  private child: Renderable;
+  private horizontal: number;
+  private cache: InsetCache | undefined;
+
+  constructor(child: Renderable, horizontal: number) {
+    this.child = child;
+    this.horizontal = normalizeWidth(horizontal);
+  }
+
+  setHorizontal(horizontal: number): void {
+    const next = normalizeWidth(horizontal);
+    if (next === this.horizontal) return;
+    this.horizontal = next;
+    this.cache = undefined;
+  }
+
+  invalidate(): void {
+    this.cache = undefined;
+    this.child.invalidate?.();
+  }
+
+  render(width: number): readonly string[] {
+    const geometry = resolveHorizontalGeometry(width, this.horizontal);
+    if (geometry.outerWidth === 0 || geometry.outerWidth > RENDER_WIDTH_CAP) return [];
+    const lines = this.child.render(geometry.innerWidth);
+    const cached = this.cache;
+    if (cached !== undefined && cached.width === geometry.outerWidth
+      && cached.horizontal === geometry.left && cached.lines === lines) return cached.rows;
+    if (lines.length === 0) {
+      this.cache = { width: geometry.outerWidth, horizontal: geometry.left, lines, rows: [] };
+      return [];
+    }
+    const padding = " ".repeat(geometry.left);
+    const rows = lines.map((line) => padding + fitLine(line, geometry.innerWidth) + padding);
+    this.cache = { width: geometry.outerWidth, horizontal: geometry.left, lines, rows };
+    return rows;
+  }
+}
+
+
 export function rule(width: number, char = "─"): string {
   const limit = normalizeWidth(width);
   return char.repeat(limit);

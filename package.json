@@ -1,6 +1,6 @@
 {
   "name": "@jackice/pi-ui",
-  "version": "0.10.1",
+  "version": "0.10.2",
   "description": "Terminal UI components for Pi extensions: theme mapping, ANSI-safe layout, panels, status lines, segment bars, gauges, diff frames, Edit/TODO/Approval views.",
   "type": "module",
   "license": "MIT",
@@ -41,6 +41,11 @@
       "types": "./dist/core/theme.d.ts",
       "import": "./dist/core/theme.js",
       "default": "./dist/core/theme.js"
+    },
+    "./core/layout": {
+      "types": "./dist/core/layout.d.ts",
+      "import": "./dist/core/layout.js",
+      "default": "./dist/core/layout.js"
     },
     "./views/bash": {
       "types": "./dist/views/bash.d.ts",

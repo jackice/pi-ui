@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "gate": "A-H1",
+  "version": "0.10.2",
+  "commit": "e526ab4f4d85bc3f7ae8d6b924217492fc229812",
+  "api": [
+    "resolveHorizontalGeometry",
+    "RENDER_WIDTH_CAP",
+    "Inset",
+    "HorizontalGeometry"
+  ],
+  "exports": [
+    ".",
+    "./core/layout"
+  ],
+  "commands": [
+    "pnpm install --frozen-lockfile",
+    "pnpm run typecheck",
+    "pnpm test",
+    "pnpm run build",
+    "pnpm run test:compat",
+    "pnpm run test:viewport",
+    "bash scripts/pack-smoke.sh"
+  ],
+  "tests": {
+    "unit": {
+      "files": 26,
+      "tests": 305
+    },
+    "compat": {
+      "files": 8,
+      "tests": 71
+    },
+    "viewport": {
+      "files": 4,
+      "tests": 74
+    }
+  },
+  "packSmoke": "14 entries",
+  "tarball": {
+    "path": "docs/evidence/artifacts/jackice-pi-ui-0.10.2.tgz",
+    "sha256": "7670bf733b0b56e64c58d1ec6d1e72b8b31d330989cfa413193757d25b0845ec"
+  },
+  "notes": [
+    "新增 API 向后兼容；按 0.10.2 发布以便 ^0.10.x 消费者直接获取",
+    "既有 Panel/View 无生产改动，跨 View 几何测试通过"
+  ],
+  "runtimeDependencies": [
+    "get-east-asian-width"
+  ],
+  "piTuiRuntimeDependency": false,
+  "note": "pi-ui 仅 vendored pi-tui compat；package.json 无 pi-tui 依赖/peer"
+}

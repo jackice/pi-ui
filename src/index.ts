@@ -3,11 +3,15 @@ export { fromPiTheme, plainTheme, TONE_TO_TOKEN, type ThemeLike, type Tone, type
 export {
   BORDERS,
   fitLine,
+  Inset,
   joinSides,
+  RENDER_WIDTH_CAP,
   renderChildLines,
+  resolveHorizontalGeometry,
   rule,
   type BorderChars,
   type BorderStyle,
+  type HorizontalGeometry,
   type Renderable,
 } from "./core/layout.js";
 export {
