@@ -14,6 +14,22 @@ function model(patch: Partial<BashViewModel> = {}): BashViewModel {
 }
 
 describe("BashView", () => {
+  it("patches only the prepared footer even when body output contains the static status glyph", () => {
+    const view = new BashView(plainTheme(), {
+      model: model({ status: "running", output: "last ●" }), expanded: false,
+      config: { layout: "omp", prepareRunningGlyph: true, stableStreamingViewport: true, streamingViewportRows: 1, viewport: { previousHeight: () => 0 } },
+    });
+    const base = view.render(60);
+    const next = view.renderRunningGlyph(60, "⠙");
+    expect(base.slice(0, -1).join("\n")).toContain("last ●");
+    expect(next?.at(-1)).toContain("⠙");
+    expect(next?.at(-1)?.replace("⠙", "●")).toBe(base.at(-1));
+    expect(next?.slice(0, -1)).toEqual(base.slice(0, -1));
+    expect(view.renderRunningGlyph(40, "⠙")).toBeUndefined();
+    expect(view.renderRunningGlyph(60, "\x1b[0mX")).toBeUndefined();
+    view.invalidate();
+    expect(view.renderRunningGlyph(60, "⠙")).toBeUndefined();
+  });
   it("renders command and tail output inside one card", () => {
     const lines = new BashView(plainTheme(), { model: model(), expanded: false }).render(60);
     const text = lines.join("\n");

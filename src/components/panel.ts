@@ -32,6 +32,8 @@ export interface PanelFrameOptions {
   headerRight?: readonly FrameLabelPart[];
   footer?: readonly FrameLabelPart[];
   footerAlign?: "left" | "right";
+  /** 第一个可见页脚标签在底边行中的原始字符串起点（含 ANSI）。 */
+  onFooterLabel?: (text: string, styled: string, offset: number) => void;
   /** 存在时替代 children 渲染，二者不会同时输出。 */
   sections?: readonly FrameSection[];
   borderTone?: Tone;
@@ -299,7 +301,9 @@ export class Panel implements Renderable {
       );
     }
 
-    const text = " " + this.renderLabels(labels) + " ";
+    const observe = this.props.frame?.onFooterLabel;
+    const styled = observe === undefined ? undefined : labels.map((label) => this.theme.fg(label.tone, label.text));
+    const text = " " + (styled?.join(LABEL_SEPARATOR) ?? this.renderLabels(labels)) + " ";
     const shownWidth = Math.min(displayWidth(text), available);
     const clipped = truncate(text, available);
     const free = Math.max(0, available - shownWidth);
@@ -307,9 +311,13 @@ export class Panel implements Renderable {
     const leftFill = leftAligned ? 0 : Math.max(0, free - (free > 0 ? 1 : 0));
     const rightFill = free - leftFill;
 
+    const prefix = this.theme.fg(borderTone, chars.bottomLeft) +
+      this.theme.fg(borderTone, chars.horizontal.repeat(leftFill));
+    if (styled?.[0] !== undefined && clipped.startsWith(" " + styled[0])) {
+      observe?.(labels[0]!.text, styled[0], prefix.length + 1);
+    }
     return (
-      this.theme.fg(borderTone, chars.bottomLeft) +
-      this.theme.fg(borderTone, chars.horizontal.repeat(leftFill)) +
+      prefix +
       clipped +
       this.theme.fg(borderTone, chars.horizontal.repeat(rightFill)) +
       this.theme.fg(borderTone, chars.bottomRight)

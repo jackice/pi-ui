@@ -48,6 +48,7 @@ export interface BashViewConfig {
   streamingViewportRows?: number;
   /** 提供时启用活跃视口状态读取。 */
   viewport?: ViewportSource;
+  prepareRunningGlyph?: boolean;
 }
 
 export interface BashViewProps {
@@ -83,6 +84,8 @@ export class BashView {
   private outputBlock: OutputBlock | undefined;
   private stableActive = false;
   private footerSummary: string | undefined;
+  private glyphOffset: number | undefined;
+  private preparedGlyph: { width: number; offset: number; rows: readonly string[] } | undefined;
 
   constructor(theme: UiTheme, props: BashViewProps) {
     this.theme = theme;
@@ -91,14 +94,26 @@ export class BashView {
 
   setProps(props: BashViewProps): void {
     this.props = props;
+    this.invalidate();
   }
 
   setTheme(theme: UiTheme): void {
     this.theme = theme;
+    this.invalidate();
   }
 
   invalidate(): void {
-    // 无内部缓存；宿主重绘时直接重新组合子组件。
+    this.preparedGlyph = undefined;
+  }
+
+  renderRunningGlyph(width: number, glyph: string): readonly string[] | undefined {
+    const prepared = this.preparedGlyph;
+    if (!prepared || prepared.width !== width || !/^[\x21-\x7e\u2801-\u28ff]$/u.test(glyph) || displayWidth(glyph) !== 1) return undefined;
+    const rows = prepared.rows.slice();
+    const last = rows.length - 1;
+    const footer = rows[last]!;
+    rows[last] = footer.slice(0, prepared.offset) + glyph + footer.slice(prepared.offset + 1);
+    return rows;
   }
 
   /** 最近一次成功渲染的稳定输出视口候选；由外部 wrapper 决定是否提交。 */
@@ -107,6 +122,8 @@ export class BashView {
   }
 
   render(width: number): readonly string[] {
+    this.preparedGlyph = undefined;
+    this.glyphOffset = undefined;
     this.draft = undefined;
     this.outputBlock = undefined;
     this.stableActive = false;
@@ -116,6 +133,9 @@ export class BashView {
     if (this.stableActive && block !== undefined) {
       const layout = block.viewportLayout();
       if (layout !== undefined) this.draft = { width, height: layout.height };
+    }
+    if (this.glyphOffset !== undefined && rows.at(-1)?.[this.glyphOffset] === STATUS.running.glyph) {
+      this.preparedGlyph = { width, offset: this.glyphOffset, rows };
     }
     return rows;
   }
@@ -292,6 +312,12 @@ export class BashView {
         header: [],
         sections,
         footer,
+        ...(config.prepareRunningGlyph === true && model.status === "running" ? {
+          onFooterLabel: (text: string, styled: string, offset: number) => {
+            const index = styled.indexOf(STATUS.running.glyph);
+            if (text === STATUS.running.glyph && index >= 0) this.glyphOffset = offset + index;
+          },
+        } : {}),
         borderTone: borderToneFor(model.status),
       },
       border: "rounded",
