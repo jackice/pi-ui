@@ -88,7 +88,7 @@ export function calculateCellSize(widthPx: number, heightPx: number, maxColumns:
   const maxHeight = Math.max(1, Math.floor(maxRows));
   const widthScale = (maxWidth * cell.widthPx) / Math.max(1, widthPx);
   const heightScale = (maxHeight * cell.heightPx) / Math.max(1, heightPx);
-  const scale = Math.min(widthScale, heightScale);
+  const scale = Math.min(1, widthScale, heightScale);
   return {
     columns: Math.max(1, Math.min(maxWidth, Math.ceil((widthPx * scale) / cell.widthPx))),
     rows: Math.max(1, Math.min(maxHeight, Math.ceil((heightPx * scale) / cell.heightPx))),

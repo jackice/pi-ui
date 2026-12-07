@@ -146,7 +146,7 @@ describe("ImageBudget review regressions", () => {
     await budget.prepare("a", { mimeType: "image/png", data: small });
     const first = budget.view("a", { maxWidthCells: 60, maxHeightCells: 20 });
     const lines = first.render(80);
-    expect(lines.length).toBe(20);
+    expect(lines.length).toBe(1);
     expect(lines[0]).toContain("p=16711935");
     expect(lines[0]).toContain("\x1b[58:2::");
     const second = budget.view("a", { maxWidthCells: 40, maxHeightCells: 20 });

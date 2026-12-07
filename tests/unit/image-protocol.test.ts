@@ -54,7 +54,7 @@ describe("Kitty protocol", () => {
   });
 
   it("fits image dimensions to the cell box", () => {
-    expect(calculateCellSize(160, 160, 60, 20, { widthPx: 9, heightPx: 18 })).toEqual({ columns: 40, rows: 20 });
+    expect(calculateCellSize(160, 160, 60, 20, { widthPx: 9, heightPx: 18 })).toEqual({ columns: 18, rows: 9 });
   });
 });
 

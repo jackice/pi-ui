@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.1
+
+- Keep image cell geometry at natural size; only shrink when the image exceeds the configured cell bounds.
+
 ## 0.11.0
 
 - Add the `@jackice/pi-ui/image` subpath: PNG validation and decoding, Kitty graphics uploads, tmux DCS passthrough, and Unicode placeholder composition.
