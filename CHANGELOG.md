@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.0
+
+- Add the `@jackice/pi-ui/image` subpath: PNG validation and decoding, Kitty graphics uploads, tmux DCS passthrough, and Unicode placeholder composition.
+- Add `ImageBudget` for upload/view lifecycle, retries, replacement, cleanup, and reset without leaking Kitty image IDs.
+- Add diacritic placeholder encoding, fullscreen/wide-cell handling, and bounded image views.
+- Test suite: 29 files / 341 tests.
+
 ## 0.10.1
 
 - Emit the Pi cursor marker while editing Ask text so the host places the hardware cursor at the caret; fixes macOS IME candidate positioning.
