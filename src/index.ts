@@ -45,6 +45,7 @@ export {
   type InlineGaugeProps,
 } from "./components/inline-gauge.js";
 export { CodeFrame, type CodeFrameProps } from "./components/code-frame.js";
+export { MarkdownView, renderMarkdown, type MarkdownViewProps } from "./components/markdown-view.js";
 export { TreeList, type TreeNode, type TreeListProps, type TreeListRender } from "./components/tree-list.js";
 export { SplitPane, type SplitPaneLayout, type SplitPaneProps } from "./components/split-pane.js";
 export { ScrollViewport, clampOffset, layoutViewport, pageOffset, type ViewportLayout, type ViewportProps } from "./components/scroll-viewport.js";
