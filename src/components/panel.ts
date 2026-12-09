@@ -47,6 +47,8 @@ export interface PanelProps {
   paddingX?: number;
   paddingY?: number;
   frame?: PanelFrameOptions;
+  /** 正文最少行数：不足时补空行，避免 overlay 透底；不含边框与 paddingY。 */
+  minBodyRows?: number;
   children: readonly Renderable[];
 }
 
@@ -130,6 +132,7 @@ export class Panel implements Renderable {
     const borderTone = frame?.borderTone ?? "border";
     const vertical = this.theme.fg(borderTone, chars.vertical);
     const content = this.buildContent(inner);
+    const minBodyRows = nonNegative(this.props.minBodyRows ?? 0);
     const lines: string[] = [this.buildTop(width, chars)];
 
     const blankInside = " ".repeat(available);
@@ -142,6 +145,7 @@ export class Panel implements Renderable {
       }
       lines.push(vertical + " ".repeat(paddingX) + pad(item.text, inner) + " ".repeat(paddingX) + vertical);
     }
+    for (let i = content.length; i < minBodyRows; i++) lines.push(vertical + blankInside + vertical);
 
     for (let i = 0; i < paddingY; i++) lines.push(vertical + blankInside + vertical);
     lines.push(this.buildBottom(width, chars));

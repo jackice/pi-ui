@@ -100,3 +100,21 @@ describe("StatusLine", () => {
     expect(status.render(20)[0]).toContain("<new>");
   });
 });
+
+describe("StatusLine identity priority", () => {
+  it("[G04] keeps the main identity when meta would consume the whole narrow line", () => {
+    const line = new StatusLine(plainTheme(), {
+      icon: "●",
+      title: "running",
+      meta: "12%",
+    }).render(3)[0] ?? "";
+    expect(displayWidth(line)).toBe(3);
+    expect(line).toContain("●");
+  });
+
+  it("[G04] truncates meta before dropping the title", () => {
+    const line = new StatusLine(plainTheme(), { title: "t", meta: "1234567890" }).render(5)[0] ?? "";
+    expect(displayWidth(line)).toBe(5);
+    expect(line.startsWith("t")).toBe(true);
+  });
+});

@@ -1,0 +1,61 @@
+import { describe, expect, it } from "vitest";
+
+import { displayWidth } from "../../src/core/ansi.ts";
+import { plainTheme } from "../../src/core/theme.ts";
+import { TreeList, type TreeNode } from "../../src/components/tree-list.ts";
+
+const nodes: readonly TreeNode[] = [
+  {
+    id: "group",
+    label: "Group",
+    selectable: false,
+    children: [
+      { id: "member-a", label: "same label" },
+      { id: "member-b", label: "same label" },
+    ],
+  },
+];
+
+describe("TreeList", () => {
+  it("[G03] keeps the original line layout when no selection is configured", () => {
+    const list = new TreeList(plainTheme(), { nodes });
+    expect(list.render(40)).toEqual([
+      "└─ ▾ Group",
+      "   ├─   same label",
+      "   └─   same label",
+    ]);
+    expect(list.renderRows(40).rows).toEqual([undefined, "member-a", "member-b"]);
+  });
+
+  it("[G03] marks the selected node by stable id even with duplicate labels", () => {
+    const list = new TreeList(plainTheme(), { nodes, selectedId: "member-b" });
+    const render = list.renderRows(40);
+    expect(render.rows).toEqual([undefined, "member-a", "member-b"]);
+    expect(render.lines[1]?.startsWith("  ")).toBe(true);
+    expect(render.lines[2]?.startsWith("› ")).toBe(true);
+    expect(render.lines[2]).toContain("same label");
+  });
+
+  it("[G03] never maps group titles or overflow rows to a member", () => {
+    const list = new TreeList(plainTheme(), { nodes, selectedId: "member-a", maxLines: 2 });
+    const render = list.renderRows(40);
+    expect(render.lines).toHaveLength(2);
+    expect(render.rows).toEqual([undefined, undefined]);
+    expect(render.lines[1]).toBe("…");
+  });
+
+  it("[G03] collapse hides children from lines and row mapping", () => {
+    const list = new TreeList(plainTheme(), { nodes, selectedId: "member-a", collapsed: new Set(["group"]) });
+    const render = list.renderRows(40);
+    expect(render.lines).toHaveLength(1);
+    expect(render.rows).toEqual([undefined]);
+  });
+
+  it("[G03] keeps every line within the requested width", () => {
+    for (const width of [0, 1, 2, 10, 20, 40]) {
+      const lines = new TreeList(plainTheme(), { nodes, selectedId: "member-a" }).render(width);
+      if (width === 0) expect(lines).toEqual([]);
+      for (const line of lines) expect(displayWidth(line)).toBeLessThanOrEqual(width);
+    }
+  });
+});

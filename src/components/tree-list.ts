@@ -5,6 +5,8 @@ export interface TreeNode {
   id: string;
   label: string;
   children?: readonly TreeNode[];
+  /** 组标题等不可选节点设为 false；缺省可选。 */
+  selectable?: boolean;
 }
 
 export interface TreeListProps {
@@ -12,15 +14,23 @@ export interface TreeListProps {
   collapsed?: ReadonlySet<string>;
   ascii?: boolean;
   maxLines?: number;
+  /** 选中节点 ID；不与 label 绑定，重复 label 仍可区分。 */
+  selectedId?: string;
 }
 
-const EMPTY_LINES: readonly string[] = [];
+export interface TreeListRender {
+  readonly lines: readonly string[];
+  /** 与 lines 等长；仅可选节点行为节点 ID，组标题/溢出行为 undefined。 */
+  readonly rows: readonly (string | undefined)[];
+}
+
+const EMPTY_RENDER: TreeListRender = { lines: [], rows: [] };
 
 export class TreeList {
   private props: TreeListProps;
   private theme: UiTheme;
   private revision = 0;
-  private cache: { width: number; revision: number; lines: readonly string[] } | undefined;
+  private cache: { width: number; revision: number; render: TreeListRender } | undefined;
 
   constructor(theme: UiTheme, props: TreeListProps) {
     this.theme = theme;
@@ -43,26 +53,33 @@ export class TreeList {
   }
 
   render(width: number): readonly string[] {
-    const limit = normalizeWidth(width);
-    if (limit === 0) return EMPTY_LINES;
-    if (this.cache && this.cache.width === limit && this.cache.revision === this.revision) {
-      return this.cache.lines;
-    }
-    const lines = this.build(limit);
-    this.cache = { width: limit, revision: this.revision, lines };
-    return lines;
+    return this.renderRows(width).lines;
   }
 
-  private build(width: number): readonly string[] {
+  renderRows(width: number): TreeListRender {
+    const limit = normalizeWidth(width);
+    if (limit === 0) return EMPTY_RENDER;
+    if (this.cache && this.cache.width === limit && this.cache.revision === this.revision) {
+      return this.cache.render;
+    }
+    const render = this.build(limit);
+    this.cache = { width: limit, revision: this.revision, render };
+    return render;
+  }
+
+  private build(width: number): TreeListRender {
     const ascii = this.props.ascii === true;
     const collapsed = this.props.collapsed ?? new Set<string>();
+    const selectedId = this.props.selectedId;
     const maxLines = positive(this.props.maxLines, Number.POSITIVE_INFINITY);
     const lines: string[] = [];
+    const rows: (string | undefined)[] = [];
     let overflow = false;
 
-    const push = (line: string): void => {
+    const push = (line: string, rowId: string | undefined): void => {
       if (lines.length < maxLines) {
         lines.push(truncate(line, width));
+        rows.push(rowId);
         return;
       }
       overflow = true;
@@ -86,7 +103,15 @@ export class TreeList {
               ? "v "
               : "▾ "
           : "  ";
-        push(this.theme.fg("border", indent + connector) + this.theme.fg("muted", marker) + node.label);
+        const selectable = node.selectable !== false;
+        const selected = selectable && selectedId !== undefined && node.id === selectedId;
+        const prefix = selectedId === undefined ? "" : selected ? "› " : "  ";
+        const label = truncate(node.label, Math.max(0, width - prefix.length - indent.length - connector.length - marker.length));
+        push(
+          prefix + this.theme.fg("border", indent + connector) + this.theme.fg("muted", marker)
+            + (selected ? this.theme.fg("accent", label) : label),
+          selectable ? node.id : undefined,
+        );
         if (hasChildren && !isCollapsed && node.children !== undefined) {
           walk(node.children, [...ancestors, isLast]);
         }
@@ -97,8 +122,9 @@ export class TreeList {
 
     if (overflow && lines.length > 0) {
       lines[lines.length - 1] = truncate(this.theme.fg("muted", "…"), width);
+      rows[rows.length - 1] = undefined;
     }
-    return lines;
+    return { lines, rows };
   }
 }
 

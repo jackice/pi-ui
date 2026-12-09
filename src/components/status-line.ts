@@ -60,7 +60,11 @@ export class StatusLine {
     const meta = sanitizeLine(this.props.meta ?? "");
     const gap = Math.max(0, Math.floor(this.props.gap ?? 1));
 
-    const metaColored = meta.length > 0 ? this.theme.fg(this.props.metaTone ?? "muted", meta) : "";
+    // 主身份优先：有标题时至少为标题保留 1 列，超长 meta 先被截断。
+    const identityReserve = title.length > 0 ? 1 : 0;
+    const metaBudget = Math.max(0, width - identityReserve - (identityReserve > 0 ? gap : 0));
+    const metaText = displayWidth(meta) > metaBudget ? truncate(meta, metaBudget) : meta;
+    const metaColored = metaText.length > 0 ? this.theme.fg(this.props.metaTone ?? "muted", metaText) : "";
     const metaWidth = displayWidth(metaColored);
     if (metaWidth >= width) return pad(truncate(metaColored, width), width);
 

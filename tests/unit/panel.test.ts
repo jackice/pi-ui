@@ -122,3 +122,21 @@ describe("Panel", () => {
     expect(Object.isFrozen(first)).toBe(false);
   });
 });
+
+describe("Panel body budget", () => {
+  it("[G04] pads the body to minBodyRows without changing the frame", () => {
+    const panel = new Panel(plainTheme(), {
+      frame: { header: [{ text: "Subagents" }] },
+      paddingX: 1,
+      minBodyRows: 4,
+      children: [child(["only"])],
+    });
+    const lines = panel.render(20);
+    expect(lines).toHaveLength(6);
+    expect(lines[0]?.startsWith("╭")).toBe(true);
+    expect(lines.at(-1)?.startsWith("╰")).toBe(true);
+    expect(lines[1]).toContain("only");
+    expect(lines[2]).toBe("│" + " ".repeat(18) + "│");
+    for (const line of lines) expect(displayWidth(line)).toBe(20);
+  });
+});
