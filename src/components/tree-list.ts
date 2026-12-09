@@ -1,4 +1,4 @@
-import { normalizeWidth, truncate } from "../core/ansi.js";
+import { displayWidth, normalizeWidth, truncate } from "../core/ansi.js";
 import type { UiTheme } from "../core/theme.js";
 
 export interface TreeNode {
@@ -7,6 +7,8 @@ export interface TreeNode {
   children?: readonly TreeNode[];
   /** 组标题等不可选节点设为 false；缺省可选。 */
   selectable?: boolean;
+  /** 行右侧对齐的次要信息；不计入 label 身份。 */
+  meta?: string;
 }
 
 export interface TreeListProps {
@@ -106,12 +108,16 @@ export class TreeList {
         const selectable = node.selectable !== false;
         const selected = selectable && selectedId !== undefined && node.id === selectedId;
         const prefix = selectedId === undefined ? "" : selected ? "› " : "  ";
-        const label = truncate(node.label, Math.max(0, width - prefix.length - indent.length - connector.length - marker.length));
-        push(
-          prefix + this.theme.fg("border", indent + connector) + this.theme.fg("muted", marker)
-            + (selected ? this.theme.fg("accent", label) : label),
-          selectable ? node.id : undefined,
-        );
+        const lead = prefix + this.theme.fg("border", indent + connector) + this.theme.fg("muted", marker);
+        const available = Math.max(0, width - displayWidth(lead));
+        const meta = node.meta === undefined ? undefined : truncate(node.meta, Math.max(0, available - 1));
+        const metaWidth = meta === undefined ? 0 : displayWidth(meta);
+        const labelBudget = Math.max(0, available - (metaWidth > 0 ? metaWidth + 1 : 0));
+        const label = truncate(node.label, labelBudget);
+        const line = meta === undefined || metaWidth === 0
+          ? lead + (selected ? this.theme.fg("accent", label) : label)
+          : lead + (selected ? this.theme.fg("accent", label) : label) + " ".repeat(Math.max(1, available - displayWidth(label) - metaWidth)) + meta;
+        push(line, selectable ? node.id : undefined);
         if (hasChildren && !isCollapsed && node.children !== undefined) {
           walk(node.children, [...ancestors, isLast]);
         }

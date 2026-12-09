@@ -59,3 +59,14 @@ describe("TreeList", () => {
     }
   });
 });
+
+describe("[G03] TreeList meta", () => {
+  it("right-aligns node meta without changing row identity", () => {
+    const list = new TreeList(plainTheme(), { nodes: [{ id: "a", label: "Task", meta: "1/1" }], selectedId: "a" });
+    const render = list.renderRows(20);
+    expect(render.rows).toEqual(["a"]);
+    expect(displayWidth(render.lines[0] ?? "")).toBeLessThanOrEqual(20);
+    expect(render.lines[0]?.endsWith("1/1")).toBe(true);
+    expect(render.lines[0]?.startsWith("› └─   Task")).toBe(true);
+  });
+});
