@@ -70,3 +70,32 @@ describe("[G03] TreeList meta", () => {
     expect(render.lines[0]?.startsWith("› └─   Task")).toBe(true);
   });
 });
+
+describe("[UX02] TreeList selected focus", () => {
+  it("keeps default accent selection when selectedActive is omitted", () => {
+    const tones: string[] = [];
+    const theme = { fg: (tone: string, text: string) => { tones.push(tone); return text; }, bold: (text: string) => text };
+    new TreeList(theme as never, { nodes, selectedId: "member-b" }).render(40);
+    expect(tones).toContain("accent");
+  });
+
+  it("uses text tone for a selected row while another pane owns focus", () => {
+    const tones: string[] = [];
+    const theme = { fg: (tone: string, text: string) => { tones.push(tone); return text; }, bold: (text: string) => text };
+    new TreeList(theme as never, { nodes, selectedId: "member-b", selectedActive: false }).render(40);
+    expect(tones).toContain("text");
+  });
+});
+
+describe("[UX04] TreeList label-first", () => {
+  it("keeps meta-first output by default", () => {
+    const list = new TreeList(plainTheme(), { nodes: [{ id: "a", label: "quality-reviewer", meta: "very-long-meta-value" }] });
+    expect(list.render(40)[0]).toContain("quality");
+  });
+
+  it("reserves identity width before truncating meta", () => {
+    const line = new TreeList(plainTheme(), { nodes: [{ id: "a", label: "quality-reviewer", meta: "0:04 · ~37.9k · model" }], labelFirst: true }).render(40)[0] ?? "";
+    expect(line).toContain("quality-reviewer");
+    expect(line).not.toContain("· model");
+  });
+});

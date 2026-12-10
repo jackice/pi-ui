@@ -18,6 +18,10 @@ export interface TreeListProps {
   maxLines?: number;
   /** 选中节点 ID；不与 label 绑定，重复 label 仍可区分。 */
   selectedId?: string;
+  /** 选中行是否处于拥有焦点的 pane；默认 true，保持 0.11.x 输出。 */
+  selectedActive?: boolean;
+  /** 身份优先：先给 label 至少 60% 可用宽度，再分配 meta；默认 false 保持原 meta-first。 */
+  labelFirst?: boolean;
 }
 
 export interface TreeListRender {
@@ -73,6 +77,8 @@ export class TreeList {
     const ascii = this.props.ascii === true;
     const collapsed = this.props.collapsed ?? new Set<string>();
     const selectedId = this.props.selectedId;
+    const selectedActive = this.props.selectedActive !== false;
+    const labelFirst = this.props.labelFirst === true;
     const maxLines = positive(this.props.maxLines, Number.POSITIVE_INFINITY);
     const lines: string[] = [];
     const rows: (string | undefined)[] = [];
@@ -110,13 +116,18 @@ export class TreeList {
         const prefix = selectedId === undefined ? "" : selected ? "› " : "  ";
         const lead = prefix + this.theme.fg("border", indent + connector) + this.theme.fg("muted", marker);
         const available = Math.max(0, width - displayWidth(lead));
-        const meta = node.meta === undefined ? undefined : truncate(node.meta, Math.max(0, available - 1));
+        let meta = node.meta === undefined ? undefined : truncate(node.meta, Math.max(0, available - 1));
+        if (labelFirst && meta !== undefined) {
+          const identity = Math.min(displayWidth(node.label), Math.max(8, Math.floor(available * 0.6)));
+          meta = truncate(meta, Math.max(0, available - identity - 1));
+        }
         const metaWidth = meta === undefined ? 0 : displayWidth(meta);
         const labelBudget = Math.max(0, available - (metaWidth > 0 ? metaWidth + 1 : 0));
         const label = truncate(node.label, labelBudget);
+        const labelText = selected ? this.theme.fg(selectedActive ? "accent" : "text", label) : label;
         const line = meta === undefined || metaWidth === 0
-          ? lead + (selected ? this.theme.fg("accent", label) : label)
-          : lead + (selected ? this.theme.fg("accent", label) : label) + " ".repeat(Math.max(1, available - displayWidth(label) - metaWidth)) + meta;
+          ? lead + labelText
+          : lead + labelText + " ".repeat(Math.max(1, available - displayWidth(label) - metaWidth)) + meta;
         push(line, selectable ? node.id : undefined);
         if (hasChildren && !isCollapsed && node.children !== undefined) {
           walk(node.children, [...ancestors, isLast]);

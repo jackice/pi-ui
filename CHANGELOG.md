@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.4 - 2026-12-10
+
+- `TreeList` adds opt-in `selectedActive` and `labelFirst`: inactive-pane selection uses text tone, and identity keeps at least 60% of available width before meta; defaults unchanged.
+- Test suite: 34 files / 374 tests.
+
 ## 0.11.1
 
 - Keep image cell geometry at natural size; only shrink when the image exceeds the configured cell bounds.
