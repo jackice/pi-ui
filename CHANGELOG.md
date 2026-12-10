@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.6 - 2026-12-10
+
+- `CodeFrame` draws only leading indentation: tabs become dim `→` at their tab stop and indent guides dim `·`; tabs after the indent expand to spaces, so tab-indented diffs no longer paint an arrow in the row's add/remove tone.
+- Test suite: 35 files / 380 tests.
+
 ## 0.11.5 - 2026-12-10
 
 - `TreeList` adds opt-in `preserveLabelTone`, allowing business-provided trusted ANSI status segments to keep their tone when selected; default output unchanged.

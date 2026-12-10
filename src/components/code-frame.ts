@@ -190,28 +190,50 @@ function positive(value: number | undefined, fallback: number): number {
   return Math.floor(value);
 }
 
+// 缩进标记用 dim 而非主题色：它嵌在整行 tone 着色内部，只有关闭亮度不会重置前景色。
+const DIM = "\x1b[2m";
+const DIM_OFF = "\x1b[22m";
+const LEADING_INDENT = /^[ \t]+/;
+
 function renderContent(text: string, indentGuides: boolean, tabWidth: number): string {
-  let result = sanitizeLine(expandTabs(text, tabWidth));
-  if (!indentGuides) return result;
-  const leading = /^ +/.exec(result);
-  if (leading === null) return result;
-  result = leading[0].replace(/ {2}/g, "· ") + result.slice(leading[0].length);
-  return result;
+  const indent = LEADING_INDENT.exec(text)?.[0];
+  if (indent === undefined) return sanitizeLine(expandTabs(text, tabWidth, 0));
+  let shown = "";
+  let column = 0;
+  let run = "";
+  for (const char of indent) {
+    if (char === " ") {
+      run += " ";
+      column++;
+      continue;
+    }
+    shown += indentGuides ? guideSpaces(run) : run;
+    run = "";
+    const width = tabWidth - (column % tabWidth);
+    shown += `${DIM}→${" ".repeat(width - 1)}${DIM_OFF}`;
+    column += width;
+  }
+  shown += indentGuides ? guideSpaces(run) : run;
+  return shown + sanitizeLine(expandTabs(text.slice(indent.length), tabWidth, column));
 }
 
-function expandTabs(text: string, tabWidth: number): string {
+function guideSpaces(run: string): string {
+  return run.replace(/ {2}/g, `${DIM}·${DIM_OFF} `);
+}
+
+function expandTabs(text: string, tabWidth: number, from: number): string {
   if (!text.includes("\t")) return text;
   let out = "";
-  let column = 0;
+  let column = from;
   for (const char of text) {
     if (char !== "\t") {
       out += char;
       column++;
       continue;
     }
-    const spaces = tabWidth - (column % tabWidth);
-    out += "→" + " ".repeat(Math.max(0, spaces - 1));
-    column += spaces;
+    const width = tabWidth - (column % tabWidth);
+    out += " ".repeat(width);
+    column += width;
   }
   return out;
 }
