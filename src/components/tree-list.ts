@@ -22,6 +22,8 @@ export interface TreeListProps {
   selectedActive?: boolean;
   /** 身份优先：先给 label 至少 60% 可用宽度，再分配 meta；默认 false 保持原 meta-first。 */
   labelFirst?: boolean;
+  /** 业务已提供可信分段 ANSI 时，选中不整体重着色；默认 false 保持原输出。 */
+  preserveLabelTone?: boolean;
 }
 
 export interface TreeListRender {
@@ -79,6 +81,7 @@ export class TreeList {
     const selectedId = this.props.selectedId;
     const selectedActive = this.props.selectedActive !== false;
     const labelFirst = this.props.labelFirst === true;
+    const preserveLabelTone = this.props.preserveLabelTone === true;
     const maxLines = positive(this.props.maxLines, Number.POSITIVE_INFINITY);
     const lines: string[] = [];
     const rows: (string | undefined)[] = [];
@@ -124,7 +127,7 @@ export class TreeList {
         const metaWidth = meta === undefined ? 0 : displayWidth(meta);
         const labelBudget = Math.max(0, available - (metaWidth > 0 ? metaWidth + 1 : 0));
         const label = truncate(node.label, labelBudget);
-        const labelText = selected ? this.theme.fg(selectedActive ? "accent" : "text", label) : label;
+        const labelText = selected && !preserveLabelTone ? this.theme.fg(selectedActive ? "accent" : "text", label) : label;
         const line = meta === undefined || metaWidth === 0
           ? lead + labelText
           : lead + labelText + " ".repeat(Math.max(1, available - displayWidth(label) - metaWidth)) + meta;

@@ -99,3 +99,13 @@ describe("[UX04] TreeList label-first", () => {
     expect(line).not.toContain("· model");
   });
 });
+
+describe("[UX02] TreeList segmented label tone", () => {
+  it("can preserve trusted ANSI in the selected row", () => {
+    const theme = { fg: (tone: string, text: string) => `<${tone}>${text}</${tone}>`, bold: (text: string) => text };
+    const label = `<success>✓</success> succeeded`;
+    const line = new TreeList(theme as never, { nodes: [{ id: "a", label }], selectedId: "a", preserveLabelTone: true }).render(80)[0] ?? "";
+    expect(line).toContain("<success>✓</success>");
+    expect(line).not.toContain("<accent>");
+  });
+});

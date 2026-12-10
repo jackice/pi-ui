@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.5 - 2026-12-10
+
+- `TreeList` adds opt-in `preserveLabelTone`, allowing business-provided trusted ANSI status segments to keep their tone when selected; default output unchanged.
+- Test suite: 34 files / 375 tests.
+
 ## 0.11.4 - 2026-12-10
 
 - `TreeList` adds opt-in `selectedActive` and `labelFirst`: inactive-pane selection uses text tone, and identity keeps at least 60% of available width before meta; defaults unchanged.
