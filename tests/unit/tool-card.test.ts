@@ -100,12 +100,20 @@ describe("[UX15] ToolCard status text", () => {
     expect(card.render(60).join("\n")).not.toContain("succeeded · 1 agent");
   });
 
-  it("colors semantic status text when opted in", () => {
-    const tones: string[] = [];
-    const theme = { fg: (tone: string, text: string) => { tones.push(tone); return text; }, bold: (text: string) => text };
+  it("tones semantic status text through the Panel frame, not legacy muted titleRight", () => {
+    const base = plainTheme();
+    const seen: Array<[string, string]> = [];
+    const theme = {
+      ...base,
+      fg: (tone: string, text: string) => {
+        seen.push([tone, text]);
+        return base.fg(tone as never, text);
+      },
+    };
     const card = new ToolCard(theme as never, { title: "read", status: "success", meta: ["1 agent"], showStatusText: true });
     const line = card.render(80).join("\n");
     expect(line).toContain("✓ succeeded");
-    expect(tones).toContain("success");
+    expect(seen).toContainEqual(["success", "✓ succeeded"]);
+    expect(seen.some(([tone, text]) => tone === "muted" && text.includes("succeeded"))).toBe(false);
   });
 });

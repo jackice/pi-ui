@@ -68,19 +68,36 @@ export class ToolCard {
     const status = STATUS[this.props.status];
     const meta = (this.props.meta ?? []).map(sanitizeLine).filter((item) => item.length > 0);
     const statusText = this.props.showStatusText === true ? `${status.glyph} ${status.label}` : status.glyph;
-    const titleRight = [this.theme.fg(status.tone, statusText), ...meta].join(" · ");
     const sections = (this.props.sections ?? []).filter((section) => section.rows.length > 0);
     const children: Renderable[] = this.props.frame?.sections === undefined
       ? [{ render: (inner: number) => this.renderSections(sections, inner) }]
       : [];
     const showHeader = this.props.showHeader !== false;
+    // Panel 的 legacy titleRight 会 sanitize 后统一涂成 muted；状态色必须走结构化 frame label，
+    // 否则 ✓/● 与语义状态永远显示为白色。
+    const frame = showHeader || this.props.frame !== undefined
+      ? {
+          ...this.props.frame,
+          ...(this.props.frame?.header === undefined && showHeader
+            ? { header: [{ text: sanitizeLine(this.props.title), tone: status.tone }] }
+            : {}),
+          ...(this.props.frame?.headerRight === undefined && showHeader
+            ? {
+                headerRight: [
+                  { text: statusText, tone: status.tone },
+                  ...meta.map((text) => ({ text, tone: "muted" as const })),
+                ],
+              }
+            : {}),
+        }
+      : undefined;
     return new Panel(this.theme, {
-      title: showHeader ? sanitizeLine(this.props.title) : "",
-      titleRight: showHeader ? titleRight : "",
+      title: "",
+      titleRight: "",
       tone: status.tone,
       border: "rounded",
       paddingX: 1,
-      ...(this.props.frame === undefined ? {} : { frame: this.props.frame }),
+      ...(frame === undefined ? {} : { frame }),
       children,
     }).render(width);
   }

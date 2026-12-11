@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.8 - 2026-12-11
+
+- Fix `ToolCard` semantic status tone: status labels now render through `Panel` structured frame labels instead of legacy `titleRight`, which sanitized ANSI and forced muted white. Regression test asserts `success` tone reaches `✓ succeeded`.
+
 ## 0.11.7 - 2026-12-11
 
 - `ToolCard` adds opt-in `showStatusText`; header can render and tone the semantic status label (e.g. `✓ succeeded`) while keeping glyph-only default.
