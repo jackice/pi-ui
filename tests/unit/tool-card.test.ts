@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-
 import { displayWidth } from "../../src/core/ansi.ts";
 import { plainTheme } from "../../src/core/theme.ts";
 import { ToolCard } from "../../src/components/tool-card.ts";
@@ -92,5 +91,21 @@ describe("ToolCard frame", () => {
     expect(text).not.toContain("2ms");
     expect(text).toContain("running");
     expect(text).toContain("body");
+  });
+});
+
+describe("[UX15] ToolCard status text", () => {
+  it("keeps glyph-only header by default", () => {
+    const card = new ToolCard(plainTheme(), { title: "read", status: "success", meta: ["1 agent"] });
+    expect(card.render(60).join("\n")).not.toContain("succeeded · 1 agent");
+  });
+
+  it("colors semantic status text when opted in", () => {
+    const tones: string[] = [];
+    const theme = { fg: (tone: string, text: string) => { tones.push(tone); return text; }, bold: (text: string) => text };
+    const card = new ToolCard(theme as never, { title: "read", status: "success", meta: ["1 agent"], showStatusText: true });
+    const line = card.render(80).join("\n");
+    expect(line).toContain("✓ succeeded");
+    expect(tones).toContain("success");
   });
 });

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.7 - 2026-12-11
+
+- `ToolCard` adds opt-in `showStatusText`; header can render and tone the semantic status label (e.g. `✓ succeeded`) while keeping glyph-only default.
+- Test suite: 382 tests.
+
 ## 0.11.6 - 2026-12-10
 
 - `CodeFrame` draws only leading indentation: tabs become dim `→` at their tab stop and indent guides dim `·`; tabs after the indent expand to spaces, so tab-indented diffs no longer paint an arrow in the row's add/remove tone.

@@ -18,15 +18,17 @@ export interface ToolCardProps {
   frame?: PanelFrameOptions;
   /** 缺省 true；false 时隐藏 legacy 标题/状态，frame 显式 header 仍然生效。 */
   showHeader?: boolean;
+  /** opt-in：标题右侧状态同时显示语义文字（如 ✓ succeeded）。默认仅 glyph。 */
+  showStatusText?: boolean;
 }
 
-const STATUS: Readonly<Record<ToolStatus, { glyph: string; tone: Tone }>> = {
-  pending: { glyph: "○", tone: "muted" },
-  streaming: { glyph: "●", tone: "accent" },
-  running: { glyph: "●", tone: "accent" },
-  success: { glyph: "✓", tone: "success" },
-  error: { glyph: "✗", tone: "error" },
-  unknown: { glyph: "?", tone: "muted" },
+const STATUS: Readonly<Record<ToolStatus, { glyph: string; tone: Tone; label: string }>> = {
+  pending: { glyph: "○", tone: "muted", label: "queued" },
+  streaming: { glyph: "●", tone: "accent", label: "running" },
+  running: { glyph: "●", tone: "accent", label: "running" },
+  success: { glyph: "✓", tone: "success", label: "succeeded" },
+  error: { glyph: "✗", tone: "error", label: "failed" },
+  unknown: { glyph: "?", tone: "muted", label: "unknown" },
 };
 
 export class ToolCard {
@@ -65,7 +67,8 @@ export class ToolCard {
   private build(width: number): readonly string[] {
     const status = STATUS[this.props.status];
     const meta = (this.props.meta ?? []).map(sanitizeLine).filter((item) => item.length > 0);
-    const titleRight = [this.theme.fg(status.tone, status.glyph), ...meta].join(" · ");
+    const statusText = this.props.showStatusText === true ? `${status.glyph} ${status.label}` : status.glyph;
+    const titleRight = [this.theme.fg(status.tone, statusText), ...meta].join(" · ");
     const sections = (this.props.sections ?? []).filter((section) => section.rows.length > 0);
     const children: Renderable[] = this.props.frame?.sections === undefined
       ? [{ render: (inner: number) => this.renderSections(sections, inner) }]
