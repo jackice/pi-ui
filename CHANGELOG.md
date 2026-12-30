@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.11 - 2026-12-30
+
+- Lower the default Ask content viewport cap from 16 to 10 rows, reducing the 80×24 frame from 18 to 14 lines while keeping height stable for a given terminal size.
+- Test suite: 394 tests.
+
 ## 0.11.10 - 2026-12-30
 
 - Fix two-line Ask help order: primary actions render on the first line, secondary hints (or an error) render on the second line.
