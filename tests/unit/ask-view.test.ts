@@ -235,6 +235,23 @@ describe("AskView", () => {
     const plain = text(view.render(40));
     expect(plain).toContain("Ctrl+Enter save · Esc discard");
     expect(plain).toContain("Tab Done · Enter newline");
+    expect(plain.indexOf("Ctrl+Enter save · Esc discard")).toBeLessThan(plain.indexOf("Tab Done · Enter newline"));
+  });
+
+  it("U03 两行帮助按主提示在前、次级提示在后显示", () => {
+    const single = text(new AskView(plainTheme(), model(fixture["selected single"])).render(80));
+    expect(single.indexOf("Enter submit · Esc cancel")).toBeLessThan(single.indexOf("Space toggle"));
+    const compact = text(new AskView(plainTheme(), model({ ...fixture.multi, viewportRows: 2 })).render(40));
+    const lines = compact.split("\n");
+    expect(lines[4]).toContain("Enter next · Esc cancel · Space toggle");
+    expect(lines[5]).toContain("↑↓ · ←→");
+  });
+
+  it("U03 有错误时主提示保持首行，错误显示在第二行", () => {
+    const view = new AskView(plainTheme(), model(fixture.error));
+    const lines = text(view.render(80)).split("\n");
+    expect(lines.at(-2)).toContain("Enter submit");
+    expect(lines.at(-1)).toContain("Error: Choose at least one option.");
   });
 
   it("U03 单题题干折行后仅续行可见时导航槽不重复预览", () => {

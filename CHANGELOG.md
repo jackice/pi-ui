@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.10 - 2026-12-30
+
+- Fix two-line Ask help order: primary actions render on the first line, secondary hints (or an error) render on the second line.
+- Test suite: 393 tests.
+
 ## 0.11.9 - 2026-12-30
 
 - `AskView` streamlines the live Ask UI: single-question titles drop the `1/1` counter, multi-question progress is read-only (no Review tab), and Review titles show answered/total counts.

@@ -367,14 +367,17 @@ function paintFrame(layout: Layout, vm: AskViewModel, theme: UiTheme, viewport: 
     body.push(prefix + text);
   }
   const [help, moreHelp] = fitHelp(singleLine(vm.help), innerWidth, maxScrollOffset > 0, width < FRAME_WIDTH);
-  const notice = vm.error === undefined
-    ? theme.fg("muted", moreHelp)
-    : theme.fg("error", truncate(`Error: ${singleLine(vm.error)}`, innerWidth));
-  body.push(notice);
+  const secondLine = vm.error === undefined
+    ? moreHelp
+    : truncate(`Error: ${singleLine(vm.error)}`, innerWidth);
   if (framed) {
+    const footerFrame = secondLine.length > 0
+      ? { footer: [{ text: secondLine, tone: vm.error === undefined ? "muted" as const : "error" as const }], footerAlign: "left" as const }
+      : { footer: [{ text: help }], footerAlign: "left" as const };
+    body.push(theme.fg("muted", secondLine.length > 0 ? help : ""));
     return new Panel(theme, {
       title, ...(status ? { titleRight: status } : {}), paddingX: 1, border: "rounded",
-      frame: { footer: [{ text: help }], footerAlign: "left" }, children: [{ render: () => body }],
+      frame: footerFrame, children: [{ render: () => body }],
     }).render(width);
   }
   const heading = status
@@ -382,6 +385,7 @@ function paintFrame(layout: Layout, vm: AskViewModel, theme: UiTheme, viewport: 
     : theme.fg("accent", truncate(title, innerWidth));
   body.unshift(heading);
   body.push(theme.fg("muted", help));
+  body.push(vm.error === undefined ? theme.fg("muted", moreHelp) : theme.fg("error", secondLine));
   return body;
 }
 

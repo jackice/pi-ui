@@ -44,8 +44,8 @@ exports[`AskView > A14/ui-state: error 1`] = `
 │                                                                              │
 │                                                                              │
 │                                                                              │
-│ Error: Choose at least one option.                                           │
-╰ Enter submit · Esc cancel · ↑↓ select · Tab action · 1–4 select · ? discuss ─╯"
+│ Enter submit · Esc cancel · ↑↓ select · Tab action · 1–4 select · ? discuss  │
+╰ Error: Choose at least one option. ──────────────────────────────────────────╯"
 `;
 
 exports[`AskView > A14/ui-state: initial single 1`] = `
@@ -60,8 +60,8 @@ exports[`AskView > A14/ui-state: initial single 1`] = `
 │                                                                              │
 │                                                                              │
 │                                                                              │
-│ Space toggle                                                                 │
-╰ Enter submit · Esc cancel · ↑↓ select · Tab action · 1–4 select · ? discuss ─╯"
+│ Enter submit · Esc cancel · ↑↓ select · Tab action · 1–4 select · ? discuss  │
+╰ Space toggle ────────────────────────────────────────────────────────────────╯"
 `;
 
 exports[`AskView > A14/ui-state: multi 1`] = `
@@ -76,8 +76,8 @@ exports[`AskView > A14/ui-state: multi 1`] = `
 │                                                                              │
 │                                                                              │
 │                                                                              │
-│ n add note · 1–4 select · ? discuss                                          │
-╰ Enter next · Esc cancel · Space toggle · ↑↓ move · ←→ question · Tab action ─╯"
+│ Enter next · Esc cancel · Space toggle · ↑↓ move · ←→ question · Tab action  │
+╰ n add note · 1–4 select · ? discuss ─────────────────────────────────────────╯"
 `;
 
 exports[`AskView > A14/ui-state: note 1`] = `
@@ -140,8 +140,8 @@ exports[`AskView > A14/ui-state: selected single 1`] = `
 │   Submit                                                                     │
 │                                                                              │
 │                                                                              │
-│ Space toggle · n edit note                                                   │
-╰ Enter submit · Esc cancel · ↑↓ select · Tab action · 1–4 select · ? discuss ─╯"
+│ Enter submit · Esc cancel · ↑↓ select · Tab action · 1–4 select · ? discuss  │
+╰ Space toggle · n edit note ──────────────────────────────────────────────────╯"
 `;
 
 exports[`AskView > A14/ui-state: text 1`] = `
