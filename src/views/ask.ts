@@ -36,7 +36,7 @@ export interface AskViewModel {
 
 const MIN_WIDTH = 40;
 const CHROME_ROWS = 4;
-const MAX_CONTENT_ROWS = 16;
+const MAX_CONTENT_ROWS = 10;
 const FRAME_WIDTH = 64;
 const FRAME_MIN_ROWS = 6;
 const CURSOR_MARKER = "\u001B_pi:c\u0007";

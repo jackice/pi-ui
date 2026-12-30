@@ -97,6 +97,13 @@ describe("AskView", () => {
     expect(text(frame)).toMatchSnapshot();
   });
 
+  it("U03 默认内容视口上限为 10 行，避免常见终端出现过多空白", () => {
+    expect(AskView.contentRows(80, 18)).toBe(10);
+    expect(AskView.contentRows(120, 34)).toBe(10);
+    expect(AskView.contentRows(80, 12)).toBe(8);
+    expect(AskView.contentRows(40, 6)).toBe(2);
+  });
+
   it.each([[40, 6], [80, 18], [120, 34], [240, 54]] as const)(
     "A14/ui-layout B09/ui-height: keeps operation, content and error slots fixed at %i columns / %i available rows",
     (width, availableRows) => {
