@@ -5,7 +5,7 @@ import * as ui from "../../src/index.ts";
 
 describe("[G05] public package contract", () => {
   it("[G05] exports the shared Hub components from the package root", () => {
-    for (const name of ["TreeList", "SplitPane", "ScrollViewport", "layoutViewport", "pageOffset", "clampOffset", "Panel", "StatusLine"] as const) {
+    for (const name of ["TreeList", "SplitPane", "ScrollViewport", "layoutViewport", "pageOffset", "clampOffset", "Panel", "StatusLine", "ChoiceListView"] as const) {
       expect(name in ui).toBe(true);
     }
   });

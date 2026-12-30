@@ -81,9 +81,12 @@ export default function (pi: ExtensionAPI) {
 | `ApprovalView` | Displays the command, working directory, reason, and risk. Supports scrolling, an arming hint, and Allow once or Deny choices. |
 | `AskView` | Live question layout, focus and cursor indicators, and a scrollable viewport. The caller owns input, answers, and submission. |
 | `AskResultView` | Compact or expanded question results with bounded previews for answers, notes, and terminal outcomes. |
+| `ChoiceListView` | Pure presentation list for menus: single rounded frame, selectable label/description rows, narrow/height fallbacks, ASCII mode, and no background fill. Caller owns focus and keyboard handling. |
 | `joinSides` / `rule` / `fitLine` | Layout primitives. |
 
 Tool UI component contract and gates: [docs/tool-ui-contract.md](docs/tool-ui-contract.md).
+
+Choice list visual contract: [docs/choice-list-ui-contract.md](docs/choice-list-ui-contract.md).
 
 Update components with `setProps` or `setTheme` and invalidate them with `invalidate()` when needed. Invalidation is idempotent. `render(width)` is synchronous, performs no I/O, and never returns a line wider than `width`.
 

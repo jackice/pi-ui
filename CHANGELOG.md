@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.12 - 2026-12-30
+
+- Add pure-presentation `ChoiceListView` for paste and other menus: 11-row rounded layout, one-line compact/narrow layouts, height-safe viewport fallbacks, ASCII fallback, tone-aware focus, and width-safe CJK/emoji rendering without background fill.
+- Export `ChoiceListView`, `ChoiceListItem`, and `ChoiceListProps` from the package root; add gallery fixture, visual contract, and unit coverage.
+- Test suite: 412 tests.
+
 ## 0.11.11 - 2026-12-30
 
 - Lower the default Ask content viewport cap from 16 to 10 rows, reducing the 80×24 frame from 18 to 14 lines while keeping height stable for a given terminal size.

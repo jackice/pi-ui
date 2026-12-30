@@ -111,3 +111,8 @@ export {
 } from "./views/approval.js";
 export { AskView, type AskViewModel, type AskDisplayRow } from "./views/ask.js";
 export { AskResultView, type AskResultViewModel } from "./views/ask-result.js";
+export {
+  ChoiceListView,
+  type ChoiceListItem,
+  type ChoiceListProps,
+} from "./views/choice-list.js";

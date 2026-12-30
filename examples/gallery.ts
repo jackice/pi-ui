@@ -1,6 +1,7 @@
 import {
   adaptHashlineDetails,
   BashView,
+  ChoiceListView,
   displayWidth,
   EditView,
   Panel,
@@ -267,6 +268,20 @@ function gallery(width: number): void {
     children: [approvalBody],
   });
   show("Approval fixture", approval.render(width), width);
+
+  const choices = new ChoiceListView(theme, {
+    title: "Pasted 153 lines",
+    metadata: "8.0 KiB",
+    selectedId: "wrapped",
+    help: "↑↓ Select · Enter Confirm · Esc Paste inline",
+    items: [
+      { id: "wrapped", label: "Attach as a wrapped block", description: "Wrap text with boundaries, collapsed" },
+      { id: "local-file", label: "Attach as local file", description: "Save as a file; agent reads on demand" },
+      { id: "inline", label: "Paste inline", description: "Use native collapsed paste" },
+      { id: "editable", label: "Insert as editable text", description: "Insert full text into editor" },
+    ],
+  });
+  show("ChoiceList fixture", choices.render(width), width);
 
   show(
     "StatusLine · normal",
