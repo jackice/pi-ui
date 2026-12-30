@@ -59,6 +59,7 @@ interface VisualLine {
   readonly text: string;
   readonly first: boolean;
   readonly draft?: string;
+  readonly description?: true;
 }
 
 interface CursorLayout {
@@ -161,8 +162,7 @@ export class AskView implements Renderable {
     this.lastWidth = limit;
     if (limit < MIN_WIDTH || vm.viewportRows < 1) {
       if (limit === 0) return EMPTY;
-      const hint = limit >= 19 ? "Resize · Esc cancel" : "Esc";
-      return [theme.fg("warning", truncate(hint, limit))];
+      return [theme.fg("warning", truncate("Resize · Esc back/cancel", limit))];
     }
     const layout = this.layout(limit, theme, vm);
     if (layout.frame !== undefined) return layout.frame;
@@ -225,7 +225,9 @@ function buildLayout(width: number, viewportRows: number, theme: UiTheme, vm: As
       const last = fragments.length - 1;
       for (let j = 0; j <= last; j++) {
         const raw = fragments[j]!;
-        let painted = theme.fg(tone, row.kind === "heading" ? theme.bold(raw) : raw);
+        let painted = row.kind === "action"
+          ? raw
+          : theme.fg(tone, row.kind === "heading" ? theme.bold(raw) : raw);
         if (j === last && (row.recommended || row.hasNote)) {
           let used = displayWidth(raw);
           for (const [field, label, color] of [
@@ -248,7 +250,7 @@ function buildLayout(width: number, viewportRows: number, theme: UiTheme, vm: As
     }
     if (row.description !== undefined) {
       for (const fragment of wrap(sanitizeAskText(row.description), budget)) {
-        lines.push({ row: i, text: theme.fg("muted", fragment), first: false });
+        lines.push({ row: i, text: theme.fg("muted", fragment), first: false, description: true });
       }
     }
   });
@@ -316,17 +318,24 @@ function paintFrame(layout: Layout, vm: AskViewModel, theme: UiTheme, viewport: 
   const { width, innerWidth, lines, framed } = layout;
   const { scrollOffset, viewportRows, maxScrollOffset } = viewport;
   const title = singleLine(vm.title) || "Ask";
-  let status = vm.active === "review" ? "Review" : vm.active === "discuss" ? "Discuss" : `${vm.active + 1}/${vm.tabs.length}`;
-  if (typeof vm.active === "number" && vm.rows.some((row) => row.choiceMode === "multi")) {
-    let selected = 0;
-    for (const row of vm.rows) if (row.choiceMode === "multi" && row.selected) selected++;
-    status += ` · ${selected} selected`;
-  }
+  const status = titleStatus(vm);
   const overflow = (scrollOffset > 0 ? "↑" : "") + (scrollOffset < maxScrollOffset ? "↓" : "");
   const tabWidth = innerWidth - (overflow.length > 0 ? overflow.length + 1 : 0);
-  const navigation = layout.cursor !== undefined || vm.active === "discuss"
+  let navigation = layout.cursor !== undefined || vm.active === "discuss"
     ? paintEditContext(layout, vm, theme, viewport, tabWidth)
     : paintTabs(vm, theme, tabWidth);
+  if (navigation === "" && layout.cursor === undefined && vm.active !== "discuss"
+    && typeof vm.active === "number" && vm.tabs.length === 1) {
+    // 单题导航槽空闲时，仅在整个题干滚出视窗后展示题干预览，避免与可见续行重复。
+    const prompt = vm.rows.findIndex((row) => row.kind === "heading");
+    if (prompt >= 0) {
+      const start = layout.rowStarts[prompt]!;
+      const end = layout.rowStarts[prompt + 1] ?? layout.lines.length;
+      if (end <= scrollOffset || start >= scrollOffset + viewportRows) {
+        navigation = theme.fg("muted", truncate(singleLine(vm.rows[prompt]!.text), tabWidth));
+      }
+    }
+  }
   const nav = overflow.length > 0 ? joinSides(navigation, theme.fg("muted", overflow), innerWidth) : navigation;
   const body: string[] = [nav];
   for (let i = scrollOffset; i < scrollOffset + viewportRows; i++) {
@@ -348,24 +357,30 @@ function paintFrame(layout: Layout, vm: AskViewModel, theme: UiTheme, viewport: 
       }
     }
     let text = line.text;
+    if (row.kind === "action" && line.draft === undefined && line.description === undefined) {
+      text = theme.fg(focused ? "accent" : "muted", line.text);
+    }
     if (line.draft !== undefined && caret?.line === i) {
       text = theme.fg("text", line.draft.slice(0, caret.index)) + theme.fg("accent", CURSOR_MARKER + CARET)
         + theme.fg("text", line.draft.slice(caret.index));
     }
     body.push(prefix + text);
   }
-  const [help, moreHelp] = fitHelp(singleLine(vm.help), innerWidth);
+  const [help, moreHelp] = fitHelp(singleLine(vm.help), innerWidth, maxScrollOffset > 0, width < FRAME_WIDTH);
   const notice = vm.error === undefined
     ? theme.fg("muted", moreHelp)
     : theme.fg("error", truncate(`Error: ${singleLine(vm.error)}`, innerWidth));
   body.push(notice);
   if (framed) {
     return new Panel(theme, {
-      title, titleRight: status, paddingX: 1, border: "rounded",
+      title, ...(status ? { titleRight: status } : {}), paddingX: 1, border: "rounded",
       frame: { footer: [{ text: help }], footerAlign: "left" }, children: [{ render: () => body }],
     }).render(width);
   }
-  body.unshift(joinSides(theme.fg("accent", truncate(title, innerWidth)), theme.fg("muted", status), innerWidth));
+  const heading = status
+    ? joinSides(theme.fg("accent", truncate(title, innerWidth)), theme.fg("muted", status), innerWidth)
+    : theme.fg("accent", truncate(title, innerWidth));
+  body.unshift(heading);
   body.push(theme.fg("muted", help));
   return body;
 }
@@ -386,49 +401,94 @@ function paintEditContext(layout: Layout, vm: AskViewModel, theme: UiTheme, view
   return context.length > 0 ? theme.fg("muted", truncate(context.join(" · "), width)) : "";
 }
 
+function titleStatus(vm: AskViewModel): string {
+  if (vm.active === "review") {
+    const answered = vm.tabs.filter((tab) => tab.answered).length;
+    return `Review · ${answered}/${vm.tabs.length} answered`;
+  }
+  if (vm.active === "discuss") return "Discuss";
+  let status = vm.tabs.length > 1 ? `${vm.active + 1}/${vm.tabs.length}` : "";
+  if (vm.rows.some((row) => row.choiceMode === "multi")) {
+    let selected = 0;
+    for (const row of vm.rows) if (row.choiceMode === "multi" && row.selected) selected++;
+    status += `${status ? " · " : ""}${selected} selected`;
+  }
+  return status;
+}
+
 function paintTabs(vm: AskViewModel, theme: UiTheme, width: number): string {
   if (vm.tabs.length < 2) return "";
-  const active = typeof vm.active === "number" ? vm.active : vm.tabs.length;
+  const active = typeof vm.active === "number" ? vm.active : undefined;
   const render = (labels: readonly string[], start: number) => labels.map((label, index) => {
     const position = start + index;
     const answered = vm.tabs[position]?.answered === true;
     const marked = answered ? `${label}✓` : label;
     return position === active ? theme.fg("accent", `[${marked}]`) : theme.fg(answered ? "success" : "muted", marked);
   }).join("  ");
-  const full = render([...vm.tabs.map((tab, i) => singleLine(tab.label).trim() || `Q${i + 1}`), "Review"], 0);
+  const full = render(vm.tabs.map((tab, i) => singleLine(tab.label).trim() || `Q${i + 1}`), 0);
   if (displayWidth(full) <= width) return full;
-  const labels = [...vm.tabs.map((_, i) => `Q${i + 1}`), "Review"];
+  const short = vm.tabs.map((_, i) => `Q${i + 1}`);
+  const compact = render(short, 0);
+  if (displayWidth(compact) <= width) return compact;
+  if (active === undefined) {
+    const missing = short.filter((_, i) => vm.tabs[i]?.answered !== true);
+    if (missing.length === 0) return "";
+    const summary = `Unanswered: ${missing.join(" ")}`;
+    return displayWidth(summary) <= width ? theme.fg("muted", summary) : "";
+  }
   // 标签放不下时以当前题为中心缩小范围，用箭头表达还有其他导航项。
-  for (let count = labels.length; count >= 1; count--) {
-    const start = Math.max(0, Math.min(active - Math.floor(count / 2), labels.length - count));
+  for (let count = short.length; count >= 1; count--) {
+    const start = Math.max(0, Math.min(active - Math.floor(count / 2), short.length - count));
     const end = start + count;
-    const shown = (start > 0 ? theme.fg("muted", "‹ ") : "") + render(labels.slice(start, end), start)
-      + (end < labels.length ? theme.fg("muted", " ›") : "");
+    const shown = (start > 0 ? theme.fg("muted", "‹ ") : "") + render(short.slice(start, end), start)
+      + (end < short.length ? theme.fg("muted", " ›") : "");
     if (displayWidth(shown) <= width) return shown;
   }
   return "";
 }
 
-function fitHelp(text: string, width: number): readonly [string, string] {
-  if (displayWidth(text) <= width) return [text, ""];
-  let main = "";
-  let extra = "";
-  let mainWidth = 0;
-  let extraWidth = 0;
-  for (const part of text.split(" · ")) {
-    const size = displayWidth(part);
-    const mainGap = mainWidth > 0 ? 3 : 0;
-    if (mainWidth + mainGap + size <= width) {
-      main += (mainGap > 0 ? " · " : "") + part;
-      mainWidth += mainGap + size;
-      continue;
+const SHORT_HELP: Readonly<Record<string, string>> = {
+  "↑↓ select": "↑↓", "↑↓ move": "↑↓", "←→ question": "←→",
+  "Tab action": "Tab", "Tab submit": "Tab", "Tab question": "Tab", "Tab answer": "Tab", "Tab remove": "Tab",
+  "Shift+Tab answer": "Shift+Tab", "Shift+Tab action": "Shift+Tab",
+  "Space edit": "Space", "Space select": "Space",
+  "n add note": "n note", "n edit note": "n note", "? discuss": "?", "[ ] page": "[ ]",
+};
+
+function fitHelp(text: string, width: number, page: boolean, compact: boolean): readonly [string, string] {
+  let parts = text.split(" · ").filter((part) => part.length > 0);
+  if (!page) parts = parts.filter((part) => part !== "[ ] page");
+  const pack = (items: readonly string[]) => {
+    let main = "";
+    let extra = "";
+    let mainWidth = 0;
+    let extraWidth = 0;
+    let placed = 0;
+    for (const part of items) {
+      const size = displayWidth(part);
+      const mainGap = mainWidth > 0 ? 3 : 0;
+      const mainFits = mainWidth === 0 ? size <= width : mainWidth + mainGap + size < width;
+      if (mainFits) {
+        main += (mainGap > 0 ? " · " : "") + part;
+        mainWidth += mainGap + size;
+        placed++;
+        continue;
+      }
+      // 无错误时，使用预留位置展示低优先级操作，避免窄窗隐藏 Note / Discuss。
+      const extraGap = extraWidth > 0 ? 3 : 0;
+      if (extraWidth + extraGap + size <= width) {
+        extra += (extraGap > 0 ? " · " : "") + part;
+        extraWidth += extraGap + size;
+        placed++;
+      }
     }
-    // 无错误时，使用预留位置展示低优先级操作，避免窄窗隐藏 Note / Discuss。
-    const extraGap = extraWidth > 0 ? 3 : 0;
-    if (extraWidth + extraGap + size <= width) {
-      extra += (extraGap > 0 ? " · " : "") + part;
-      extraWidth += extraGap + size;
-    }
-  }
-  return [main || truncate(text, width), extra];
+    return { main, extra, placed };
+  };
+  const full = pack(parts);
+  const joined = parts.join(" · ");
+  const resolve = (result: { main: string; extra: string }): readonly [string, string] =>
+    [result.main || truncate(joined, width), result.extra];
+  if (full.placed === parts.length || !compact) return resolve(full);
+  const shortened = pack(parts.map((part) => SHORT_HELP[part] ?? part.replace(/^(\d+–\d+) select$/, "$1")));
+  return resolve(shortened.placed > full.placed ? shortened : full);
 }

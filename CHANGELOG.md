@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.9 - 2026-12-30
+
+- `AskView` streamlines the live Ask UI: single-question titles drop the `1/1` counter, multi-question progress is read-only (no Review tab), and Review titles show answered/total counts.
+- Choice options with notes render non-focusable `Note:` rows; focused primary actions are emphasized while unfocused actions are muted.
+- Narrow-window help compacts into two lines, hides `[ ] page` without overflow, and short review tabs preserve unanswered state.
+- Single-question prompts scrolled out of view appear as a preview in the fixed navigation slot; the shrink hint reads `Resize · Esc back/cancel`.
+- Test suite: 391 tests.
+
 ## 0.11.8 - 2026-12-11
 
 - Fix `ToolCard` semantic status tone: status labels now render through `Panel` structured frame labels instead of legacy `titleRight`, which sanitized ANSI and forced muted white. Regression test asserts `success` tone reaches `✓ succeeded`.

@@ -21,25 +21,28 @@ function model(overrides: Partial<AskViewModel> = {}): AskViewModel {
   return {
     title: "Ask", revision: 0, contentRevision: 0, tabs, active: 0,
     rows: [question, sqlite, postgres, other, action("Submit")],
-    help: "Enter confirm · Esc cancel · ↑↓ move · Space select · Tab focus · ? discuss",
+    help: singleHelp,
     viewportRows: 9, scrollOffset: 0, ...overrides,
   };
 }
 
 const editor = (text: string, focused = true): AskDisplayRow => ({ key: "draft", kind: "text", text, focused });
 const editorHelp = "Ctrl+Enter save · Esc discard · Tab Done · Enter newline";
+const singleHelp = "Enter submit · Esc cancel · ↑↓ select · Tab action · 1–4 select · Space toggle · ? discuss · [ ] page";
 const editCursor = { rowKey: "draft", graphemeOffset: 3 };
 const noteScope: AskDisplayRow = { key: "purpose", kind: "note", text: "Note · SQLite" };
+const optionNote: AskDisplayRow = { key: "optionNote:0", kind: "note", text: "Note: Needs WAL" };
 const fixture: Record<string, Partial<AskViewModel>> = {
   "initial single": {},
   "selected single": {
-    rows: [question, { ...sqlite, selected: true, hasNote: true }, postgres, other, action("Submit")],
-    help: "Enter confirm · Esc cancel · Space select · n note · ? discuss",
+    rows: [question, { ...sqlite, selected: true, hasNote: true }, optionNote, postgres, other, action("Submit")],
+    help: "Enter submit · Esc cancel · ↑↓ select · Tab action · 1–4 select · Space toggle · n edit note · ? discuss · [ ] page",
   },
   multi: {
     tabs: manyTabs,
     rows: [question, { ...sqlite, choiceMode: "multi", selected: true }, { ...postgres, choiceMode: "multi" },
       { ...other, choiceMode: "multi", selected: true }, action("Next")],
+    help: "Enter next · Esc cancel · Space toggle · ↑↓ move · ←→ question · Tab action · n add note · 1–4 select · ? discuss · [ ] page",
   },
   text: {
     rows: [{ ...question, text: "What should we preserve?" }, { ...noteScope, text: "Text" },
@@ -48,19 +51,19 @@ const fixture: Record<string, Partial<AskViewModel>> = {
   },
   other: {
     rows: [question, { ...noteScope, text: "Other · custom answer" }, editor("Custom option"), action("Done")],
-    help: editorHelp, cursor: editCursor,
+    help: "Enter save · Esc discard · Tab Done", cursor: editCursor,
   },
   note: {
     rows: [question, noteScope, editor("Needs WAL"), action("Done")],
-    help: "Enter save · Esc discard · Clear to delete", cursor: editCursor,
+    help: "Enter save · Esc discard · Tab Done · Clear to delete", cursor: editCursor,
   },
   review: {
     tabs: manyTabs, active: "review",
     rows: [question, { key: "selected", kind: "text", text: "SQLite" }, { ...noteScope, text: "Note · SQLite: Needs WAL" },
-      { key: "tests", kind: "heading", text: "Which tests?", focused: true }, { key: "unanswered", kind: "text", text: "Unanswered" },
+      { key: "tests", kind: "heading", text: "Which tests?", focused: true }, { key: "unanswered", kind: "text", text: "(unanswered)" },
       { key: "config", kind: "heading", text: "Which config?" }, { key: "custom", kind: "text", text: "Other: preserve old data" },
-      action("Submit")],
-    help: "Enter edit · Esc cancel · ←→ question · Tab focus · ? discuss",
+      action("Submit answers")],
+    help: "Enter edit · Esc cancel · Tab submit · ↑↓ move · ← back · ? discuss · [ ] page",
   },
   "discuss editor": {
     tabs: manyTabs, active: "discuss",
@@ -70,7 +73,7 @@ const fixture: Record<string, Partial<AskViewModel>> = {
   "discuss ready": {
     tabs: manyTabs, active: "discuss",
     rows: [question, { ...noteScope, text: "Discuss" }, editor("Can we keep both?", false), action("Send Discuss", true)],
-    help: "Enter send · Esc discard",
+    help: "Enter send · Esc back · ? edit",
   },
   error: {
     error: "Choose at least one option.", rows: [question, { ...sqlite, focused: false }, postgres, other, action("Submit", true)],
@@ -179,11 +182,115 @@ describe("AskView", () => {
   it("A14/ui-layout A16/ui-input: compact help keeps secondary actions discoverable without increasing height", () => {
     const view = new AskView(plainTheme(), model({
       ...fixture["selected single"], viewportRows: 2,
-      help: "Enter confirm · Esc cancel · ↑↓ move · n note · ? discuss · Space select · Tab focus",
+      help: "Enter submit · Esc cancel · ↑↓ select · Tab action · 1–4 select · Space toggle · n edit note · ? discuss · [ ] page",
     }));
     const frame = view.render(40);
     expect(frame).toHaveLength(6);
-    for (const key of ["Enter confirm", "Esc cancel", "n note", "? discuss"]) expect(text(frame)).toContain(key);
+    for (const key of ["Enter submit", "Esc cancel", "n note", "?", "[ ]"]) expect(text(frame)).toContain(key);
+    requireFit(frame, 40);
+  });
+
+  it("A14/ui-state: 单题标题不显示 1/1，多题显示进度与多选计数，Review 显示实际已答数", () => {
+    const single = text(new AskView(plainTheme(), model()).render(80));
+    expect(single).not.toContain("1/1");
+    expect(single).toContain(question.text);
+    const multi = text(new AskView(plainTheme(), model(fixture.multi)).render(80));
+    expect(multi).toContain("1/3 · 2 selected");
+    expect(multi).not.toContain("Review");
+    const review = text(new AskView(plainTheme(), model(fixture.review)).render(80));
+    expect(review).toContain("Review · 2/3 answered");
+    expect(review).not.toMatch(/\[(?:Database|Tests|Config|Review)\]/);
+  });
+
+  it("U03 选项备注为非焦点 Note 行，主操作聚焦时强调动作、未聚焦时弱化", () => {
+    const vm = model(fixture["selected single"]);
+    const plain = text(new AskView(plainTheme(), vm).render(60));
+    expect(plain).toMatch(/^\s+Note: Needs WAL$/m);
+    expect(plain).not.toMatch(/^\s*>\s*Note:/m);
+    const tagged: UiTheme = { fg: (tone, value) => `{${tone}}${value}`, bold: (value) => value };
+    const unfocused = new AskView(tagged, vm).render(80).join("\n");
+    expect(unfocused).toContain("{muted}Submit");
+    expect(unfocused).not.toContain("{accent}Submit");
+    const focusedRows = vm.rows.map((row) =>
+      row.key === "action" ? { ...row, focused: true } : row.focused ? { ...row, focused: false } : row);
+    const focused = new AskView(tagged, model({ ...fixture["selected single"], rows: focusedRows })).render(80).join("\n");
+    expect(focused).toContain("{accent}Submit");
+    expect(focused).not.toContain("(x) Submit");
+  });
+
+  it("U03 单题题干滚出视窗时在固定导航槽展示题干预览且高度不变", () => {
+    const vm = model({ viewportRows: 2 });
+    const view = new AskView(plainTheme(), vm);
+    expect(text(view.render(80)).split(question.text).length - 1).toBe(1);
+    view.setProps({ ...vm, scrollOffset: 3 });
+    const frame = view.render(80);
+    expect(frame).toHaveLength(vm.viewportRows + 4);
+    const plain = text(frame);
+    expect(plain.split(question.text).length - 1).toBe(1);
+    requireFit(frame, 80);
+  });
+
+  it("U03 40 列多行编辑帮助分为保存放弃与 Done/换行两行", () => {
+    const view = new AskView(plainTheme(), model({ ...fixture.text, viewportRows: 2 }));
+    const plain = text(view.render(40));
+    expect(plain).toContain("Ctrl+Enter save · Esc discard");
+    expect(plain).toContain("Tab Done · Enter newline");
+  });
+
+  it("U03 单题题干折行后仅续行可见时导航槽不重复预览", () => {
+    const longText = "Question text that wraps onto a second line here";
+    const vm = model({
+      viewportRows: 2,
+      rows: [{ ...question, text: longText }, { ...sqlite, focused: true }, action("Submit")],
+    });
+    const frame = new AskView(plainTheme(), vm).render(40);
+    const plain = text(frame);
+    expect(plain).not.toContain("Question text");
+    expect(plain).toContain("line here");
+  });
+
+  it("U03 64 列普通宽度保留完整帮助含义", () => {
+    const view = new AskView(plainTheme(), model(fixture["selected single"]));
+    const plain = text(view.render(64));
+    expect(plain).toContain("? discuss");
+    expect(plain).not.toContain("n note ·");
+  });
+
+  it("U03 无滚动溢出时隐藏 [ ] page 帮助，溢出时显示", () => {
+    const fit = new AskView(plainTheme(), model({
+      viewportRows: 20, rows: [question, sqlite, action("Submit")], help: singleHelp,
+    }));
+    expect(text(fit.render(80))).not.toContain("[ ]");
+    const overflow = new AskView(plainTheme(), model({
+      viewportRows: 2,
+      rows: [question, { ...sqlite, description: Array.from({ length: 12 }, (_, i) => `line ${i}`).join("\n") }, action("Submit")],
+      help: singleHelp,
+    }));
+    const plain = text(overflow.render(80));
+    expect(plain).toContain("[ ] page");
+  });
+
+  it("U03 缩小视图提示 Resize · Esc back/cancel 并遵守宽度", () => {
+    const view = new AskView(plainTheme(), model({ viewportRows: 0 }));
+    expect(text(view.render(40))).toContain("Resize · Esc back/cancel");
+    expect(text(view.render(20))).toContain("Esc");
+    for (const width of [0, 1, 2, 20]) {
+      for (const line of view.render(width)) expect(displayWidth(line)).toBeLessThanOrEqual(width);
+    }
+  });
+
+  it("U03 40 列多选帮助压缩为两行且保留 n / ? / Tab / [ ]", () => {
+    const view = new AskView(plainTheme(), model({
+      ...fixture.multi, viewportRows: 2,
+      help: "Enter next · Esc cancel · Space toggle · ↑↓ move · ←→ question · Tab action · n add note · 1–4 select · ? discuss · [ ] page",
+    }));
+    const frame = view.render(40);
+    expect(frame).toHaveLength(6);
+    requireFit(frame, 40);
+    const plain = text(frame);
+    for (const token of ["Enter next", "Esc cancel", "Space toggle", "↑↓", "←→", "n note", "?", "Tab", "[ ]"]) {
+      expect(plain).toContain(token);
+    }
   });
 
   it("A14/ui-layout: long tabs and 8×8 review data stay bounded while the edited question remains identifiable", () => {
