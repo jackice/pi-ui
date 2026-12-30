@@ -4,7 +4,7 @@
 
 - Add pure-presentation `ChoiceListView` for paste and other menus: 11-row rounded layout, one-line compact/narrow layouts, height-safe viewport fallbacks, ASCII fallback, tone-aware focus, and width-safe CJK/emoji rendering without background fill.
 - Export `ChoiceListView`, `ChoiceListItem`, and `ChoiceListProps` from the package root; add gallery fixture, visual contract, and unit coverage.
-- Test suite: 412 tests.
+- Test suite: 413 tests.
 
 ## 0.11.11 - 2026-12-30
 

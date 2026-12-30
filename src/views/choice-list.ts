@@ -185,9 +185,13 @@ export class ChoiceListView implements Renderable {
   }
 
   private tinyLine(item: ChoiceListItem | undefined, width: number, ascii: boolean): readonly string[] {
-    if (!item) return [truncate(pad("Paste", width), width)];
-    const raw = `Paste: ${item.label} · ${shortHelp(ascii)}`;
-    return [truncate(raw, width)];
+    const label = truncate(item?.label ?? NO_ITEMS, width);
+    const labelWidth = displayWidth(label);
+    if (labelWidth >= width) return [pad(label, width)];
+    const separator = " · ";
+    const remaining = width - labelWidth - displayWidth(separator);
+    if (remaining < 1) return [pad(label, width)];
+    return [pad(`${label}${separator}${truncate(shortHelp(ascii), remaining)}`, width)];
   }
 
   private shortLayout(

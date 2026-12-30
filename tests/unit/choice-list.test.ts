@@ -112,6 +112,21 @@ describe("ChoiceListView", () => {
     }
   });
 
+  it("UI01/UI02: tiny width prioritizes current short label and has no paste business prefix", () => {
+    const local = new ChoiceListView(plainTheme(), props({ items: compactItems, selectedId: "local-file" })).render(23);
+    expect(local).toHaveLength(1);
+    fits(local, 23);
+    expect(local[0]).not.toContain("Paste:");
+    expect(local[0]?.startsWith("Local file")).toBe(true);
+    expect(local[0]).toContain("Enter");
+    const editable = new ChoiceListView(plainTheme(), props({ items: compactItems, selectedId: "editable" })).render(19);
+    expect(editable[0]?.startsWith("Editable text")).toBe(true);
+    fits(editable, 19);
+    const narrow = new ChoiceListView(plainTheme(), props({ items: compactItems, selectedId: "local-file" })).render(10);
+    expect(narrow[0]?.startsWith("Local")).toBe(true);
+    fits(narrow, 10);
+  });
+
   it("UI01/UI02: width 39 stays compact and width 40 switches to standard", () => {
     const compact = new ChoiceListView(plainTheme(), props({ items: compactItems })).render(39);
     const standard = new ChoiceListView(plainTheme(), props()).render(40);
