@@ -18,6 +18,7 @@ export interface ChoiceListProps {
   readonly items: readonly ChoiceListItem[];
   readonly selectedId: string;
   readonly help: string;
+  readonly compactHelp?: string;
   readonly viewportRows?: number;
   readonly ascii?: boolean;
 }
@@ -60,7 +61,7 @@ export class ChoiceListView {
 
 - 标题 `Pasted 153 lines`，metadata `8.0 KiB`；实际计数由调用方传入。
 - 选中项左侧 `›`（ASCII 为 `>`），选中标签使用 `accent` + `bold`；未选中标签 `text`；描述始终 `muted`。
-- 帮助：`↑↓ Select · Enter Confirm · Esc Paste inline`；ASCII：`Up/Down Select · Enter Confirm · Esc Paste inline`。宽度不足时压缩为 `↑↓ Select · Enter · Esc Inline`，再不足才截断。
+- 帮助：调用方传入 `help`；宽度不足时使用 `compactHelp`，未提供时使用不含业务语义的通用文案 `↑↓ Select · Enter · Esc`（ASCII：`Up/Down Select · Enter · Esc`），再不足才截断。菜单业务语义（例如粘贴的 `Esc Inline`）由调用方通过 `compactHelp` 提供。
 - 不新增背景色、RGB 或 `selectedBg`；透明主题完全透传终端背景。
 - 外部标题、标签、描述先清洗 ANSI/控制字符，再着色。保留 ZWJ、组合字符与 emoji，截断按终端 cell 宽度处理。
 - `ascii` 模式隐藏图标并使用 ASCII 标记/帮助；窄布局同样隐藏图标。

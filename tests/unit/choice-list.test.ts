@@ -234,4 +234,19 @@ describe("ChoiceListView", () => {
     expect(lines[0]).not.toContain("\n");
     expect(lines[0]).toContain("Pasted 153 lines · 8.0 KiB");
   });
+
+  it("R10: 窄屏默认帮助不含业务语义，调用方可通过 compactHelp 提供业务文案", () => {
+    const generic = new ChoiceListView(plainTheme(), props({
+      help: "↑↓ Select · Enter Confirm · Esc Cancel",
+    })).render(40);
+    const helpLine = generic.at(-2) ?? "";
+    expect(helpLine).not.toContain("Inline");
+    expect(helpLine).not.toContain("Paste");
+    expect(helpLine).toContain("Esc");
+    const custom = new ChoiceListView(plainTheme(), props({
+      help: "↑↓ Select · Enter Confirm · Esc Paste inline",
+      compactHelp: "↑↓ Select · Enter · Esc Inline",
+    })).render(40);
+    expect(custom.join("\n")).toContain("Esc Inline");
+  });
 });

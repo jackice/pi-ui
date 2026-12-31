@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.13 - 2026-12-31
+
+- Make `ChoiceListView` narrow help generic by default (`↑↓ Select · Enter · Esc`) and add optional `compactHelp` so callers own business-specific wording instead of the shared component.
+- Update the visual contract and tests for caller-supplied compact help.
+- Test suite: 414 tests.
+
 ## 0.11.12 - 2026-12-30
 
 - Add pure-presentation `ChoiceListView` for paste and other menus: 11-row rounded layout, one-line compact/narrow layouts, height-safe viewport fallbacks, ASCII fallback, tone-aware focus, and width-safe CJK/emoji rendering without background fill.

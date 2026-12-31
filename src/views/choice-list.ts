@@ -21,6 +21,8 @@ export interface ChoiceListProps {
   readonly items: readonly ChoiceListItem[];
   readonly selectedId: string;
   readonly help: string;
+  /** 宽度不足以显示 help 时使用的紧凑帮助；缺省为不含业务语义的通用帮助。 */
+  readonly compactHelp?: string;
   /** 覆盖可用高度/正文行预算；0 返回空，3–6 使用无框视口，7–10 使用紧凑框。 */
   readonly viewportRows?: number;
   readonly ascii?: boolean;
@@ -45,6 +47,7 @@ interface ResolvedProps {
   readonly items: readonly ChoiceListItem[];
   readonly selectedId: string;
   readonly help: string;
+  readonly compactHelp: string | undefined;
   readonly ascii: boolean;
   readonly viewportRows: number | undefined;
 }
@@ -57,10 +60,12 @@ function singleLine(value: unknown): string {
     .trim();
 }
 
-function displayHelp(help: string, ascii: boolean, innerWidth: number): string {
+function displayHelp(help: string, compactHelp: string | undefined, ascii: boolean, innerWidth: number): string {
   const text = ascii ? help.replaceAll("↑↓", "Up/Down") : help;
   if (displayWidth(text) <= innerWidth) return text;
-  const compact = ascii ? "Up/Down Select · Enter · Esc Inline" : "↑↓ Select · Enter · Esc Inline";
+  const compact = compactHelp === undefined
+    ? (ascii ? "Up/Down Select · Enter · Esc" : "↑↓ Select · Enter · Esc")
+    : (ascii ? compactHelp.replaceAll("↑↓", "Up/Down") : compactHelp);
   return displayWidth(compact) <= innerWidth ? compact : truncate(text, innerWidth);
 }
 
@@ -90,6 +95,7 @@ function resolveProps(input: ChoiceListProps): ResolvedProps {
     })),
     selectedId: input.selectedId,
     help: singleLine(input.help),
+    compactHelp: input.compactHelp === undefined ? undefined : singleLine(input.compactHelp),
     ascii: input.ascii === true,
     viewportRows: input.viewportRows === undefined || !Number.isFinite(input.viewportRows)
       ? undefined
@@ -134,6 +140,7 @@ export class ChoiceListView implements Renderable {
       selectedId: this.props.selectedId,
       help: this.props.help,
       ascii: this.props.ascii,
+      ...(this.props.compactHelp === undefined ? {} : { compactHelp: this.props.compactHelp }),
       ...(this.props.metadata === undefined ? {} : { metadata: this.props.metadata }),
       ...(this.props.viewportRows === undefined ? {} : { viewportRows: this.props.viewportRows }),
     };
@@ -181,7 +188,7 @@ export class ChoiceListView implements Renderable {
     if (width < COMPACT_WIDTH || (height !== undefined && height <= 10)) {
       return this.compactLayout(title, props.items, focus, width, height, props.ascii);
     }
-    return this.standardLayout(title, props.items, focus, width, props.help, props.ascii);
+    return this.standardLayout(title, props.items, focus, width, props.help, props.compactHelp, props.ascii);
   }
 
   private tinyLine(item: ChoiceListItem | undefined, width: number, ascii: boolean): readonly string[] {
@@ -273,6 +280,7 @@ export class ChoiceListView implements Renderable {
     focus: number,
     width: number,
     help: string,
+    compactHelp: string | undefined,
     ascii: boolean,
   ): readonly string[] {
     const body: VisualLine[] = [];
@@ -308,7 +316,7 @@ export class ChoiceListView implements Renderable {
       ? [this.theme.fg("muted", NO_ITEMS)]
       : visible.map((line) => line.text);
     const innerWidth = Math.max(0, width - 4);
-    content.push(this.theme.fg("muted", displayHelp(help || shortHelp(ascii), ascii, innerWidth)));
+    content.push(this.theme.fg("muted", displayHelp(help || shortHelp(ascii), compactHelp, ascii, innerWidth)));
     return new Panel(this.theme, {
       title,
       border: "rounded",
